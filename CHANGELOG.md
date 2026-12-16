@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.8.0
+- CellFin category আর জোর করে Mobile Banking নয় — admin Net Banking-এ রাখলে সেখানেই থাকবে
+
 ## 2.7.9
 - Bangla QR/icon upload fix: SVG + createImageBitmap + FileReader fallback (was "ছবিটা পড়া যায়নি")
 

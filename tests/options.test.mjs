@@ -107,7 +107,7 @@ test('checkout shows all tabs, empty disabled, copy rows inside steps', async ()
   assert.ok(page.indexOf('pay-copybox') > page.indexOf('instructionSteps'));
   assert.ok(page.indexOf('pay-copybox') > page.indexOf('pay-tabs'));
 });
-test('payment links saved in DB, inline edit, login loop fix, CellFin mobile', async () => {
+test('payment links saved in DB, inline edit, login loop fix, CellFin category admin-এর', async () => {
   const {readFile} = await import('node:fs/promises');
   const store = await readFile(new URL('../lib/server/store.js', import.meta.url), 'utf8');
   const admin = await readFile(new URL('../app/admin/page.js', import.meta.url), 'utf8');
@@ -118,7 +118,7 @@ test('payment links saved in DB, inline edit, login loop fix, CellFin mobile', a
   assert.match(auth,/mePromise=null/); assert.match(auth,/hp-user/);
   assert.match(om,/inline\?\.id===o\.id/);
   const {normalizeOptionCategory} = await import('../lib/options.js');
-  assert.equal(normalizeOptionCategory({id:'cellfin',name:'CellFin',category:'card'}).category,'mobile');
+  assert.equal(normalizeOptionCategory({id:'cellfin',name:'CellFin',category:'net'}).category,'net'); // Hasan: CellFin Net Banking-এ রাখলে সেখানেই
   const {validateLinkInput,checkoutPath} = await import('../lib/links.js');
   assert.equal(validateLinkInput({name:'Stall',amount:2500}).ok,true);
   assert.equal(validateLinkInput({name:'x',amount:0}).ok,false);
