@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {useRouter,useSearchParams} from 'next/navigation';
 import {AuthShell,Field,PasswordField} from '../components/AuthShell';
 import {validateLogin} from '../../lib/auth';
-import {loginDemoUser,startSession,DEMO_USER} from '../components/auth';
+import {loginApi,demoLoginApi} from '../components/auth';
 
 function LoginForm(){
  const router=useRouter(); const params=useSearchParams();
@@ -20,11 +20,10 @@ function LoginForm(){
   const v=validateLogin({email,password:pw}); setErrors(v.errors);
   if(!v.ok)return;
   setBusy(true);
-  const r=await loginDemoUser(v.value.email,pw);
+  const r=await loginApi(v.value.email,pw,remember);
   setBusy(false);
-  if(!r.ok){setErrors({form:r.error});return;}
-  startSession(r.user,remember);
-  router.push(dest);
+  if(!r.ok){setErrors({form:r.message||'লগইন হয়নি'});return;}
+  router.push(dest); router.refresh();
  }
  return(<AuthShell title="Welcome Back" sub="Merchant panel-এ ঢুকতে লগইন করুন"
   footer={<p style={{color:'#5b6b7c',fontSize:14,textAlign:'center'}}>
@@ -45,13 +44,13 @@ function LoginForm(){
      aria-expanded={forgot}>Forgot password?</button>
    </div>
    {forgot&&<p className="field-ok" role="status" style={{background:'#fff8e6',border:'1px solid #f0d48a',borderRadius:12,padding:'12px 14px',color:'#7a5b00'}}>
-    Test mode-এ email reset চালু নেই — আসল email পাঠানো হয় না। এই ব্রাউজারের
-    demo account ভুলে গেলে নতুন করে <Link href="/signup" style={{fontWeight:700}}>sign up</Link> করুন,
+    Test mode-এ email reset চালু নেই — আসল email পাঠানো হয় না। Password
+    ভুলে গেলে নতুন email দিয়ে <Link href="/signup" style={{fontWeight:700}}>sign up</Link> করুন,
     অথবা নিচের demo account দিয়ে ঢুকুন। Production-এ email reset link বসবে।</p>}
    <button type="submit" className="btn" style={{width:'100%'}} disabled={busy}>
     {busy?'লগইন হচ্ছে…':'Log In'}</button>
    <button type="button" className="btn ghost" style={{width:'100%',marginTop:10}}
-    onClick={()=>{startSession(DEMO_USER,false);router.push(dest);}}>
+    onClick={async()=>{const r=await demoLoginApi(); if(r.ok){router.push(dest);router.refresh();} else setErrors({form:r.message});}}>
     Demo account দিয়ে ঢুকুন</button>
   </form>
  </AuthShell>);

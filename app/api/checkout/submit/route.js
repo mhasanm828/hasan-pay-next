@@ -1,0 +1,35 @@
+import {randomUUID} from 'node:crypto';
+import {validatePayment} from '../../../../lib/payments';
+import {parseReturnUrl,buildReturnRedirect,PENDING_MESSAGE} from '../../../../lib/checkout';
+import {getOptions,createPayment,findPaymentByTrxId,dbMode} from '../../../../lib/server/store';
+import {rateLimited,clientIp,readJson,json} from '../../../../lib/server/auth';
+import {sendWebhook} from '../../../../lib/server/webhook';
+export const runtime='nodejs'; export const dynamic='force-dynamic';
+// Hosted-checkout submit (PipraPay model): save the payment as PENDING,
+// then send the customer back to the main website (returnUrl). The main
+// site verifies and confirms the registration itself.
+export async function POST(req){
+ const {data,error,status}=await readJson(req);
+ if(error)return json({ok:false,code:error,message:'ভুল অনুরোধ'},status);
+ if(rateLimited('submit:'+clientIp(req),20))
+  return json({ok:false,code:'rate_limited',message:'অনেকবার চেষ্টা হয়েছে, কিছুক্ষণ পরে আবার চেষ্টা করুন'},429);
+ const v=validatePayment(data);
+ if(!v.ok)return json({ok:false,code:v.code,message:v.error},v.status);
+ const ret=parseReturnUrl(data.returnUrl,process.env.RETURN_URL_HOSTS);
+ if(!ret.ok)return json({ok:false,code:'invalid_return_url',message:ret.error},422);
+ const options=await getOptions();
+ const method=options.find(o=>o.enabled&&o.name.toLowerCase()===v.method.toLowerCase());
+ if(!method)return json({ok:false,code:'method_disabled',message:'এই পেমেন্ট option এখন চালু নেই'},422);
+ if(await findPaymentByTrxId(v.trxid))
+  return json({ok:false,code:'duplicate_trxid',message:'এই TrxID আগেই জমা হয়েছে'},409);
+ const payment=await createPayment({id:randomUUID(),orderId:v.orderId,
+  amount:v.amount,method:method.name,trxid:v.trxid,returnUrl:ret.value,
+  customerName:String(data.customerName||'').trim().slice(0,80),
+  customerPhone:String(data.customerPhone||'').trim().slice(0,20),
+  customerEmail:String(data.customerEmail||'').trim().slice(0,120)});
+ await sendWebhook('payment.pending',payment);
+ return json({ok:true,status:'pending',mode:dbMode(),payment,
+  message:PENDING_MESSAGE,
+  redirectUrl:ret.value?buildReturnRedirect(ret.value,
+   {status:'pending',orderId:payment.orderId,paymentId:payment.id}):null});
+}

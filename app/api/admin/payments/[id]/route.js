@@ -1,0 +1,21 @@
+import {findPaymentById,setPaymentStatus,dbMode} from '../../../../../lib/server/store';
+import {currentUser,readJson,json} from '../../../../../lib/server/auth';
+import {sendWebhook} from '../../../../../lib/server/webhook';
+export const runtime='nodejs'; export const dynamic='force-dynamic';
+// OPTIONAL status marking. Verification/confirmation is the main
+// website's job; this only lets the admin label a payment here.
+export async function PATCH(req,{params}){
+ const user=await currentUser(req);
+ if(!user)return json({ok:false,code:'unauthorized',message:'আগে login করুন'},401);
+ if(user.isDemo)return json({ok:false,code:'demo_read_only',message:'Demo account থেকে status বদলানো যায় না'},403);
+ const {data,error,status}=await readJson(req);
+ if(error)return json({ok:false,code:error,message:'ভুল অনুরোধ'},status);
+ const next={verify:'verified',reject:'rejected',pending:'pending'}[data.action];
+ if(!next)return json({ok:false,code:'invalid_action',message:'action হবে verify / reject / pending'},422);
+ const {id}=await params;
+ if(!await findPaymentById(id))return json({ok:false,code:'not_found',message:'পেমেন্ট পাওয়া যায়নি'},404);
+ const payment=await setPaymentStatus(id,next,user.email,String(data.note||'').slice(0,200));
+ await sendWebhook('payment.'+next,payment);
+ return json({ok:true,mode:dbMode(),payment,
+  message:next==='verified'?'Verified হিসেবে চিহ্নিত হয়েছে':next==='rejected'?'Rejected হিসেবে চিহ্নিত হয়েছে':'Pending করা হয়েছে'});
+}

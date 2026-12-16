@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {AuthShell,Field,PasswordField} from '../components/AuthShell';
 import {validateSignup,passwordStrength} from '../../lib/auth';
-import {registerDemoUser,startSession} from '../components/auth';
+import {signupApi} from '../components/auth';
 
 export default function Signup(){
  const router=useRouter();
@@ -19,14 +19,13 @@ export default function Signup(){
   const v=validateSignup(f); setErrors(v.errors);
   if(!v.ok)return;
   setBusy(true);
-  const r=await registerDemoUser(v.value,f.password);
+  const r=await signupApi(v.value,f.password);
   setBusy(false);
-  if(!r.ok){setErrors({email:r.error});return;}
-  startSession(r.user,true);
-  router.push('/admin');
+  if(!r.ok){setErrors(r.errors||{form:r.message||'Account তৈরি হয়নি'});return;}
+  router.push('/admin'); router.refresh();
  }
  return(<AuthShell title="Merchant Account তৈরি করুন"
-  sub="ফ্রি test-mode account — পেমেন্ট লিংক ও ড্যাশবোর্ড ব্যবহার শুরু করুন"
+  sub="ফ্রি test-mode account — যেকোনো ডিভাইস থেকে login করে ড্যাশবোর্ড ব্যবহার করুন"
   footer={<p style={{color:'#5b6b7c',fontSize:14,textAlign:'center'}}>
    আগেই account আছে? <Link href="/login" style={{color:'#067647',fontWeight:700}}>Login করুন</Link></p>}>
   <form onSubmit={submit} noValidate>
@@ -57,8 +56,9 @@ export default function Signup(){
     <input id="su-agree" type="checkbox" checked={f.agree}
      onChange={e=>set('agree')(e.target.checked)}
      style={{width:'auto',margin:'3px 0 0'}} aria-invalid={!!errors.agree}/>
-    <span>আমি বুঝেছি এটি <b>test mode</b> — এখানে আসল টাকা লেনদেন হয় না, আর account শুধু এই ব্রাউজারে সংরক্ষিত থাকে।</span>
+    <span>আমি বুঝেছি এটি <b>test mode</b> — এখানে আসল টাকা লেনদেন হয় না, আর account সার্ভারে সংরক্ষিত থাকে (password hash আকারে)।</span>
    </label>
+   {errors.form&&<p className="field-error" role="alert">{errors.form}</p>}
    {errors.agree&&<p className="field-error" role="alert">{errors.agree}</p>}
    <button type="submit" className="btn" style={{width:'100%',marginTop:14}} disabled={busy}>
     {busy?'Account তৈরি হচ্ছে…':'Sign Up করে ড্যাশবোর্ডে যান'}</button>

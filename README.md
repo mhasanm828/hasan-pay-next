@@ -13,24 +13,44 @@ Marketing Fest-এর রেজিস্ট্রেশন ও স্টল ব�
 | Route | কী আছে |
 |---|---|
 | `/` | Landing — features, gateways, how it works, Developer API |
-| `/admin` | Dashboard, Transactions (search/filter), Payment Links, Invoices, Payment Options (add/edit/delete custom, enable/disable — checkout-এ সঙ্গে সঙ্গে প্রতিফলিত, localStorage demo), Brands, Customers, Reports, API & Settings (demo data) |
+| `/admin` | Dashboard, Transactions (search/filter), Payment Links, Invoices, Payment Options (add/edit/delete custom, enable/disable — সার্ভারে সেভ, সব checkout-এ সঙ্গে সঙ্গে কার্যকর), Brands, Customers, Reports, API & Settings (demo data) |
 | `/checkout?amount=2500&order=STALL-001` | SSLCommerz-ধাঁচের test checkout — merchant/amount, One Tap/QR banner (demo), Card/Mobile/Net/More tab, method grid, TrxID যাচাই। কার্ড নম্বর/PIN/OTP কখনো চাওয়া হয় না |
-| `/signup` | Merchant sign-up (নাম, ব্যবসা, email, মোবাইল, password strength) — demo auth |
+| `/signup` | Merchant sign-up (নাম, ব্যবসা, email, মোবাইল, password strength) — server-side account, যেকোনো ডিভাইসে login |
 | `/login` | Merchant login (remember me, show/hide password, demo account) — `/admin` login ছাড়া খোলে না |
-| `POST /api/payments` | Test TrxID verification API |
+| `POST /api/checkout/submit` | Hosted checkout submit — pending save + return redirect |
+| `GET /api/payments/status?orderId=` | Payment status (main site confirm-এর জন্য) |
+| `POST /api/payments` | Test TrxID verification API (legacy) |
 | `GET /api/payments` | Health/mode check |
 
 Test TrxID: `DEMO1234` অথবা `TEST` দিয়ে শুরু যেকোনো 8–16 অক্ষরের কোড।
 একই TrxID দ্বিতীয়বার ব্যবহার করলে `409 duplicate_trxid` আসবে।
 
-## Auth (demo / test mode)
+## Auth + Database (v1.3.0)
 
-- Sign-up account শুধু **এই ব্রাউজারের localStorage**-এ থাকে; password plain text-এ
-  নয়, salted SHA-256 hash আকারে। অন্য ডিভাইসে সেই account কাজ করবে না।
-- Login-এ **Demo account** বাটনও আছে — এক ক্লিকে ড্যাশবোর্ড দেখা যায়।
-- Forgot password test mode-এ email পাঠায় না (placeholder, পেজেই লেখা আছে)।
-- Production-এর আগে অবশ্যই server-side auth + database (bcrypt/argon2,
-  httpOnly session cookie, email verification/reset) বসাতে হবে।
+- **Server-side login:** password **scrypt hash** আকারে থাকে (plain text নয়),
+  session **httpOnly cookie**-তে। Sign-up করা account যেকোনো ফোন/ব্রাউজারে
+  login হবে। Auth endpoint-এ rate limit আছে।
+- **Payment Options সার্ভারে:** admin Nagad disable করলে **সব customer-এর
+  checkout** থেকে Nagad লুকিয়ে যাবে।
+- **Demo account** এক ক্লিকে ঢোকা যায়, কিন্তু demo থেকে option বদলানো যায় না।
+- Forgot password এখনো placeholder (email পাঠানো হয় না) — production-এ
+  email reset বসাতে হবে।
+
+### Database বসানো (Neon free + Vercel) — Hasan-এর জন্য ধাপে ধাপে
+
+1. https://neon.tech -এ free account খুলুন → **New Project** (নাম: `hasan-pay`)।
+2. Project তৈরি হলে **Connection string** কপি করুন
+   (`postgresql://...?sslmode=require` ধরনের লম্বা লেখা)।
+3. Vercel-এ এই repo-র project খুলুন → **Settings → Environment Variables** →
+   Name: `DATABASE_URL`, Value: কপি করা connection string → **Save**।
+4. Vercel-এ **Deployments → সর্বশেষটা → Redeploy** করুন।
+5. Site খুলে sign up করুন, তারপর admin sidebar-এ **"Database ✓"** লেখা
+   দেখলেই বুঝবেন database চালু। Table (`users`, `sessions`,
+   `payment_options`) নিজে নিজে তৈরি হয়ে যাবে — আলাদা কিছু করতে হবে না।
+
+> ⚠️ `DATABASE_URL` না বসালে site চলবে **demo-memory** mode-এ: login/options
+> কাজ করবে কিন্তু server restart হলে data মুছে যাবে। Admin sidebar-এ mode
+> লেখা থাকে। Connection string কখনো GitHub/chat-এ শেয়ার করবেন না।
 
 ## Run locally
 
@@ -47,9 +67,10 @@ Node.js ≥ 20 লাগবে।
 ## Deploy (Vercel)
 
 1. Vercel-এ এই GitHub repo import করুন — framework preset **Next.js** অটো ধরা পড়বে।
-2. (ঐচ্ছিক) Environment variable বসান: `NEXT_PUBLIC_SITE_URL=https://your-domain`
-   — OG image, canonical, sitemap-এর URL ঠিক থাকবে। `.env.example` দেখুন।
-3. Deploy করুন। কোনো secret লাগে না (test mode)।
+2. Environment variable বসান: `DATABASE_URL` (Neon connection string —
+   উপরের ধাপ দেখুন) আর ঐচ্ছিক `NEXT_PUBLIC_SITE_URL=https://your-domain`।
+3. Deploy করুন। `DATABASE_URL` ছাড়াও deploy ভাঙবে না (demo-memory mode),
+   তবে আসল ব্যবহারের জন্য database অবশ্যই বসাতে হবে।
 
 ## API
 
@@ -81,8 +102,8 @@ Amount অবশ্যই পূর্ণ সংখ্যা, ৳1–৳500,000�
 ## Production-এ যেতে যা লাগবে
 
 1. bKash/Nagad merchant API অথবা লাইসেন্সপ্রাপ্ত গেটওয়ের চুক্তি।
-2. আসল authentication (hashed password/session), database (transactions,
-   payment links, webhook log)।
+2. `DATABASE_URL` বসানো (auth + options-এর জন্য তৈরি), এরপর transactions,
+   payment links, webhook log-ও database-এ নেওয়া (এখন demo data)।
 3. Signed webhook delivery + retry, audit log, refund flow।
 4. Rate limit ও duplicate-check database/Redis-এ নেওয়া (এখন in-memory demo)।
 
@@ -92,3 +113,9 @@ Admin কাঠামো PipraPay-এর ধারণা থেকে অনু�
 — PipraPay-এর (AGPL-3.0 PHP) কোনো কোড কপি করা হয়নি।
 
 © 2026 Md Hasan Mahmud · Test Mode — no real transactions
+
+## Marketing Fest integration
+
+Hosted checkout flow (redirect → options/TrxID → pending → return):
+[`docs/MARKETING_FEST_INTEGRATION.md`](docs/MARKETING_FEST_INTEGRATION.md) ·
+যেকোনো website-এর জন্য: [`docs/GENERIC_INTEGRATION.md`](docs/GENERIC_INTEGRATION.md)

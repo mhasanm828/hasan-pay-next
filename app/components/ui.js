@@ -19,3 +19,16 @@ export function Icon({n,size=22}){return(<svg width={size} height={size} viewBox
 export function Logo({dark=false}){return(<Link href="/" className="logo" style={dark?{color:'#07182e'}:undefined}><span className="logo-mark"><Icon n="wallet" size={21}/></span><span>Hasan<em>Pay</em></span></Link>)}
 export const GATEWAYS=[['bKash','#e2136e'],['Nagad','#f6921e'],['Rocket','#8c3494'],['Upay','#d9a400'],['SSLCommerz','#1b4f9c'],['Stripe','#635bff']];
 export const METHOD_COLOR={bKash:'#e2136e',Nagad:'#e07b12',Rocket:'#8c3494',Upay:'#b8860b',SSLCommerz:'#1b4f9c',Stripe:'#635bff'};
+// Brand icon for a payment method: admin-uploaded icon image if set,
+// otherwise a brand-colour badge with the method initials. Official
+// logos are not bundled — admin can upload/URL the real icon.
+export function MethodIcon({option,size=44}){
+ if(option?.iconImage)return(
+  // eslint-disable-next-line @next/next/no-img-element
+  <img src={option.iconImage} alt={option.name+' icon'} width={size} height={size}
+   style={{borderRadius:12,objectFit:'contain',background:'#fff',
+    border:'1px solid #e3eaf2',padding:4,boxSizing:'border-box'}}/>);
+ return(<span className="pay-badge" aria-hidden="true"
+  style={{background:option?.color||'#067647',width:size,height:size,
+   fontSize:size>40?17:13}}>{option?.initials||option?.name?.[0]||'?'}</span>);
+}

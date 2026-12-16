@@ -1,0 +1,17 @@
+import {validateLogin} from '../../../../lib/auth';
+import {findUserByEmail,publicUser,dbMode} from '../../../../lib/server/store';
+import {verifyPassword,startSession,rateLimited,clientIp,readJson,json} from '../../../../lib/server/auth';
+export const runtime='nodejs'; export const dynamic='force-dynamic';
+export async function POST(req){
+ const {data,error,status}=await readJson(req);
+ if(error)return json({ok:false,code:error,message:'ভুল অনুরোধ'},status);
+ const v=validateLogin(data);
+ if(!v.ok)return json({ok:false,code:'validation',errors:v.errors,message:'Email ও password দিন'},422);
+ if(rateLimited('login:'+clientIp(req)+':'+v.value.email,10))
+  return json({ok:false,code:'rate_limited',message:'অনেকবার ভুল চেষ্টা — ১৫ মিনিট পরে আবার চেষ্টা করুন'},429);
+ const row=await findUserByEmail(v.value.email);
+ const ok=row&&await verifyPassword(data.password,row.password_hash||row.passwordHash);
+ if(!ok)return json({ok:false,code:'invalid_credentials',message:'Email বা password ভুল'},401);
+ const cookie=await startSession(row.id,!!data.remember,req);
+ return json({ok:true,user:publicUser(row),mode:dbMode(),message:'লগইন সফল'},200,{'Set-Cookie':cookie});
+}

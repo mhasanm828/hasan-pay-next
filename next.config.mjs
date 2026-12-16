@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const csp=["default-src 'self'","script-src 'self' 'unsafe-inline'","style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-"font-src 'self' https://fonts.gstatic.com","img-src 'self' data:","connect-src 'self'","frame-ancestors 'none'",
+"font-src 'self' https://fonts.gstatic.com","img-src 'self' data: https:","connect-src 'self'","frame-ancestors 'none'",
 "base-uri 'self'","form-action 'self'","object-src 'none'"].join('; ');
 export default {
   poweredByHeader:false, compress:true, reactStrictMode:true,
