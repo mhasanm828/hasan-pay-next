@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.7
+- Visitor stat: আজকের/মোট/checkout visitor Dashboard-এ
+
+
 ## 2.7.5
 - Checkout copy box compact: Amount + Reference ছোট করে পাশাপাশি, Copy button ছোট — ফোনে সব তথ্য একসাথে দেখা যায়
 

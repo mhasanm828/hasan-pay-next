@@ -1,6 +1,6 @@
 {
   "name": "hasan-pay-next",
-  "version": "2.7.5",
+  "version": "2.7.7",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3100",

@@ -171,6 +171,8 @@ export default function Admin(){
  const [links,setLinks]=useState([]);
  const [payOptions,setPayOptions]=useState([]); const [dbMode,setDbMode]=useState(''); const [payments,setPayments]=useState([]);
  const [form,setForm]=useState({name:'',amount:''});
+ const [visits,setVisits]=useState(null);
+ useEffect(()=>{fetch('/api/admin/visits').then(r=>r.json()).then(d=>{if(d.ok)setVisits(d);}).catch(()=>{});},[]);
  const [query,setQuery]=useState(''); const [status,setStatus]=useState('all');
  const [copied,setCopied]=useState(''); const [formErr,setFormErr]=useState(''); const [linkBusy,setLinkBusy]=useState(false); const [hookMsg,setHookMsg]=useState(null);
  const [gen,setGen]=useState({amount:'999',orderId:'REG-1001',returnUrl:'https://marketing-fest.bmcollege.site/payment-return',cancelUrl:'https://marketing-fest.bmcollege.site/register'});
@@ -296,6 +298,9 @@ export default function Admin(){
       <span className="delta">সফল পেমেন্ট থেকে</span></div>
      <div className="card stat"><div className="ic"><Icon n="check"/></div>
       <span>Verified পেমেন্ট</span><b>{paid.length}</b><span className="delta">মোট {payments.length}টির মধ্যে</span></div>
+     <div className="card stat"><div className="ic"><Icon n="grid"/></div>
+      <span>আজকের Visitor</span><b>{visits?visits.today:'…'}</b>
+      <span className="delta">মোট {visits?visits.total:'…'} জন · আজ checkout-এ {visits?visits.checkoutToday:'…'} জন</span></div>
      <div className="card stat"><div className="ic"><Icon n="bolt"/></div>
       <span>Pending</span><b>{payments.filter(t=>t.status==='pending').length}</b><span className="delta">মূল সাইটের verify বাকি</span></div>
      <div className="card stat"><div className="ic"><Icon n="plug"/></div>
