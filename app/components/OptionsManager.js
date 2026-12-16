@@ -10,10 +10,10 @@ import {MethodIcon} from './ui';
 async function readImage(file,onDone,onErr){
  if(file.size>5000000){onErr('ছবি 5MB-এর মধ্যে হতে হবে');return;}
  const done=(w,h,draw)=>{
-  const scale=Math.min(1,720/Math.max(w,h));
+  const scale=Math.min(1,1024/Math.max(w,h));
   const c=document.createElement('canvas');
   c.width=Math.max(1,Math.round(w*scale)); c.height=Math.max(1,Math.round(h*scale));
-  const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height);
+  const ctx=c.getContext('2d'); ctx.imageSmoothingEnabled=false; ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height);
   draw(ctx,c.width,c.height);
   onDone(c.toDataURL('image/png'));
  };

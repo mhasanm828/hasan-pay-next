@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.9.6
+- QR ছবি 1024px sharp (smoothing off) — scan resolution ঠিক থাকবে
+
 ## 2.9.5
 - Bangla QR ছবি ছাড়া enable/save হবে না
 
