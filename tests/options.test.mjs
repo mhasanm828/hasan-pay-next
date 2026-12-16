@@ -89,19 +89,23 @@ test('refresh stays on same admin page + Hasan Pay zoom loading', async () => {
   assert.match(admin,/hp-admin-tab/); assert.match(admin,/location\.hash/);
   assert.match(css,/@keyframes hp-zoom/); assert.match(loading,/hp-loading-logo/);
 });
-test('checkout hides empty category tabs, key info prominent on top', async () => {
-  const {visibleCategories} = await import('../lib/options.js');
+test('checkout shows all tabs, empty disabled, copy rows inside steps', async () => {
+  const {checkoutTabs} = await import('../lib/options.js');
   const mobileOnly=[{id:'bkash',category:'mobile'},{id:'nagad',category:'mobile'}];
-  assert.deepEqual(visibleCategories(mobileOnly),[['mobile','Mobile Banking']]);
-  assert.deepEqual(visibleCategories([]),[]);
+  const tabs=checkoutTabs(mobileOnly);
+  assert.deepEqual(tabs.map(t=>t.key),['mobile','net','card','more']);
+  assert.deepEqual(tabs.map(t=>t.disabled),[false,true,true,true]);
+  assert.deepEqual(checkoutTabs([]).map(t=>t.disabled),[true,true,true,true]);
   const mixed=[...mobileOnly,{id:'nexuspay',category:'net'}];
-  assert.deepEqual(visibleCategories(mixed).map(c=>c[0]),['mobile','net']);
+  assert.deepEqual(checkoutTabs(mixed).map(t=>t.disabled),[false,false,true,true]);
   const {readFile} = await import('node:fs/promises');
   const page = await readFile(new URL('../app/checkout/page.js', import.meta.url), 'utf8');
-  assert.match(page,/visibleCategories\(options\)/);
-  assert.match(page,/pay-keyinfo/);
-  // key info block comes before the tabs/grid
-  assert.ok(page.indexOf('pay-keyinfo') < page.indexOf('pay-tabs'));
+  assert.match(page,/checkoutTabs\(options\)/);
+  assert.match(page,/disabled=\{disabled\}/);
+  assert.doesNotMatch(page,/pay-keyinfo/);
+  // copy rows live inside the steps (pay-verify) block, after the steps list
+  assert.ok(page.indexOf('pay-copybox') > page.indexOf('instructionSteps'));
+  assert.ok(page.indexOf('pay-copybox') > page.indexOf('pay-tabs'));
 });
 test('payment links saved in DB, inline edit, login loop fix, CellFin mobile', async () => {
   const {readFile} = await import('node:fs/promises');

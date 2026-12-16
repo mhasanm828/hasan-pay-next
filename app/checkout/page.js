@@ -4,7 +4,7 @@ import {useSearchParams} from 'next/navigation';
 import Link from 'next/link';
 import {Icon,MethodIcon} from '../components/ui';
 import {parseAmount,parseTrxId,parseOrderId} from '../../lib/payments';
-import {visibleCategories,instructionSteps,computeFee,feeLabel,shortReference,normalizeOptionCategory} from '../../lib/options';
+import {checkoutTabs,instructionSteps,computeFee,feeLabel,shortReference,normalizeOptionCategory} from '../../lib/options';
 import {fetchOptions} from '../components/options';
 
 // Hosted checkout (PipraPay model), Hasan Pay branding. No card number,
@@ -127,30 +127,6 @@ function Inner(){
    {(!parsed.ok||!order)&&<p className="field-error" role="alert">
     Amount ও Order ID ঠিক নেই — মূল ওয়েবসাইটের ফর্ম থেকে আবার আসুন।</p>}
 
-   <div className="pay-keyinfo" aria-label="পেমেন্টের মূল তথ্য">
-    <div className="pay-key">
-     <span>{method?method.name+' নম্বর':'পেমেন্ট নম্বর'}</span>
-     <b>{method?.account||(method?.qrImage?'QR scan করুন':'—')}</b>
-     {method?.account&&<button type="button" className="btn ghost sm"
-       onClick={()=>copyText(method.account,'num')}>
-       {copied==='num'?'Copied ✓':'নম্বর Copy'}</button>}
-    </div>
-    <div className="pay-key">
-     <span>Amount{calc.fee>0?' (fee সহ মোট)':''}</span>
-     <b>৳{calc.total.toLocaleString()}</b>
-     <button type="button" className="btn ghost sm"
-       onClick={()=>copyText(String(calc.total),'amt')}>
-       {copied==='amt'?'Copied ✓':'Amount Copy'}</button>
-    </div>
-    <div className="pay-key">
-     <span>Reference</span>
-     <b>{reference||'—'}</b>
-     {reference&&<button type="button" className="btn ghost sm"
-       onClick={()=>copyText(reference,'ref')}>
-       {copied==='ref'?'Copied ✓':'Reference Copy'}</button>}
-    </div>
-   </div>
-
    {(()=>{const qr=options.find(o=>o.id==='banglaqr');
      return qr?.qrImage?(
    <div className="pay-banner" style={{flexDirection:'column',textAlign:'center',alignItems:'center'}}>
@@ -171,14 +147,15 @@ function Inner(){
     </ol>
    </div>):null;})()}
 
-   {visibleCategories(options).length>1&&(
    <div className="pay-tabs" role="tablist" aria-label="পেমেন্ট ক্যাটাগরি">
-    {visibleCategories(options).map(([k,label])=>{
-     const n=options.filter(o=>o.category===k).length;
-     return(<button type="button" role="tab" key={k} aria-selected={tab===k}
-      className={tab===k?'on':''} onClick={()=>setTab(k)}>
-      {label}<small>{n}</small></button>);})}
-   </div>)}
+    {checkoutTabs(options).map(({key:k,label,count:n,disabled})=>(
+     <button type="button" role="tab" key={k} aria-selected={tab===k}
+      aria-disabled={disabled} disabled={disabled}
+      title={disabled?label+'-এ এখনো কোনো option চালু নেই':undefined}
+      className={(tab===k?'on':'')+(disabled?' off':'')}
+      onClick={()=>{if(!disabled)setTab(k);}}>
+      {label}<small>{disabled?'নেই':n}</small></button>))}
+   </div>
 
    {options.length===0?(
     <div className="empty"><b>{!mid?'Merchant ID (mid) নেই':setupError?'পেমেন্ট option লোড হয়নি':'কোনো পেমেন্ট option চালু নেই'}</b><br/>
@@ -230,6 +207,23 @@ function Inner(){
      {instructionSteps(method,{amount:calc.total,orderId:order,reference}).map((step,i)=>(
       <li key={i}>{step}</li>))}
     </ol>
+    <div className="pay-copybox" aria-label="কপি করার তথ্য">
+     {method.account&&<div className="pay-copyrow">
+      <span>{method.name} নম্বর<b>{method.account}</b></span>
+      <button type="button" className="btn ghost sm"
+       onClick={()=>copyText(method.account,'num')}>
+       {copied==='num'?'Copied ✓':'নম্বর Copy'}</button></div>}
+     <div className="pay-copyrow">
+      <span>Amount{calc.fee>0?' (fee সহ মোট)':''}<b>৳{calc.total.toLocaleString()}</b></span>
+      <button type="button" className="btn ghost sm"
+       onClick={()=>copyText(String(calc.total),'amt')}>
+       {copied==='amt'?'Copied ✓':'Amount Copy'}</button></div>
+     {reference&&<div className="pay-copyrow">
+      <span>Reference<b>{reference}</b></span>
+      <button type="button" className="btn ghost sm"
+       onClick={()=>copyText(reference,'ref')}>
+       {copied==='ref'?'Copied ✓':'Reference Copy'}</button></div>}
+    </div>
     <p style={{margin:'0 0 10px'}}><small style={{color:'#5b6b7c'}}>
      ⚠️ PIN/OTP শুধু নিজের app-এ দেবেন — Hasan Pay কখনো PIN/OTP চায় না।</small></p>
     <label htmlFor="trxid">Transaction ID (TrxID)</label>
