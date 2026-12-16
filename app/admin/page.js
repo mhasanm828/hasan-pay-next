@@ -22,9 +22,10 @@ const TITLES={dashboard:'আজকের পেমেন্টের সার�
 
 export default function Admin(){
  const router=useRouter();
- const [user,setUser]=useState(null); const [authChecked,setAuthChecked]=useState(false);
+ const [user,setUser]=useState(null); const [authChecked,setAuthChecked]=useState(false); const [setupError,setSetupError]=useState('');
  useEffect(()=>{(async()=>{
-   const {user:u,mode}=await fetchMe();
+   const {user:u,mode,setupError}=await fetchMe();
+   if(setupError){setSetupError(setupError);setAuthChecked(true);return;}
    if(!u){router.replace('/login?next=/admin');return;}
    setUser(u); setDbMode(mode);
    const o=await fetchOptions(); setPayOptions(o.options); setDbMode(o.mode);
@@ -42,9 +43,7 @@ export default function Admin(){
  }
  async function logout(){await logoutApi(); router.push('/login'); router.refresh();}
  const [tab,setTab]=useState('dashboard');
- const [links,setLinks]=useState([
-  {name:'Marketing Fest Stall',amount:2500,url:'/checkout?amount=2500'},
-  {name:'Course Fee',amount:999,url:'/checkout?amount=999'}]);
+ const [links,setLinks]=useState([]);
  const [payOptions,setPayOptions]=useState([]); const [dbMode,setDbMode]=useState(''); const [payments,setPayments]=useState([]);
  const [form,setForm]=useState({name:'',amount:''});
  const [query,setQuery]=useState(''); const [status,setStatus]=useState('all');
@@ -58,6 +57,19 @@ export default function Admin(){
   setHookMsg({ok:r.ok,text:d.message||'সেভ হয়নি'});
  }
  const paid=payments.filter(t=>t.status==='verified');
+ const week=[...Array(7)].map((_,i)=>{
+  const d=new Date(); d.setDate(d.getDate()-(6-i));
+  const key=d.toDateString();
+  const sum=paid.filter(t=>t.createdAt&&new Date(t.createdAt).toDateString()===key)
+   .reduce((a,t)=>a+t.amount,0);
+  return {day:d.toLocaleDateString('bn-BD',{weekday:'short'}),sum};
+ });
+ const weekMax=Math.max(1,...week.map(w=>w.sum));
+ const customers=Object.values(payments.reduce((acc,t)=>{
+  const k=t.customerPhone||t.customerEmail||t.customerName; if(!k)return acc;
+  acc[k]=acc[k]||{name:t.customerName||k,phone:t.customerPhone||'',count:0,total:0};
+  acc[k].count++; if(t.status==='verified')acc[k].total+=t.amount; return acc;
+ },{}));
  const filtered=useMemo(()=>payments.filter(t=>
   (status==='all'||t.status===status)&&
   ([t.orderId,t.method,t.trxid,t.customerName,t.customerPhone].join(' ')
@@ -88,10 +100,21 @@ export default function Admin(){
 
  if(!authChecked)return(<main id="main" className="center-page">
   <p role="status">Login যাচাই হচ্ছে…</p></main>);
+ if(setupError)return(<main id="main" className="center-page">
+  <div className="card" style={{width:'100%',maxWidth:560}}>
+   <h1 style={{marginTop:0}}>Database সেটআপ বাকি</h1>
+   <p className="field-error" role="alert">{setupError}</p>
+   <ol style={{lineHeight:1.8}}>
+    <li>Neon-এ (neon.tech) ফ্রি project খুলুন</li>
+    <li>Connection string (DATABASE_URL) কপি করুন</li>
+    <li>Vercel → Project → Settings → Environment Variables-এ বসান</li>
+    <li>Redeploy করুন, তারপর Sign Up করে login করুন</li>
+   </ol>
+  </div></main>);
  return(<div className="admin-shell">
   <aside className="sidebar">
    <Logo/>
-   <p className="side-sub">Admin Panel · Test Mode{dbMode==='database'?' · Database ✓':dbMode?' · Demo memory (DATABASE_URL বাকি)':''}</p>
+   <p className="side-sub">Admin Panel{dbMode==='database'?' · Database ✓':''}</p>
    {MENU.map(([k,ic,l])=>(
     <button type="button" key={k} className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>setTab(k)}>
      <Icon n={ic} size={19}/>{l}</button>))}
@@ -102,7 +125,7 @@ export default function Admin(){
     </div>}
     <button type="button" className="side-link" onClick={logout}><Icon n="shield" size={19}/>Log Out</button>
     <Link className="side-link" href="/"><Icon n="grid" size={19}/>Website</Link>
-    <Link className="side-link" href="/checkout?amount=2500"><Icon n="card" size={19}/>Checkout Demo</Link>
+    <Link className="side-link" href="/"><Icon n="card" size={19}/>Checkout (ফর্ম থেকে আসে)</Link>
    </div>
   </aside>
 
@@ -111,7 +134,7 @@ export default function Admin(){
     <div><h1>{current[2]}</h1><p>{TITLES[tab]}</p></div>
     <span style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
      {user&&<span className="badge paid">{user.name}</span>}
-     <span className="badge pending">Test mode — আসল টাকা নয়</span></span>
+     <span className="badge paid">Database ✓</span></span>
    </div>
 
    {tab==='dashboard'&&<>
@@ -124,12 +147,13 @@ export default function Admin(){
      <div className="card stat"><div className="ic"><Icon n="bolt"/></div>
       <span>Pending</span><b>{payments.filter(t=>t.status==='pending').length}</b><span className="delta">মূল সাইটের verify বাকি</span></div>
      <div className="card stat"><div className="ic"><Icon n="plug"/></div>
-      <span>চালু Payment Option</span><b>{payOptions.filter(o=>o.enabled).length}</b><span className="delta">test mode</span></div>
+      <span>চালু Payment Option</span><b>{payOptions.filter(o=>o.enabled).length}</b><span className="delta">checkout-এ চালু</span></div>
     </div>
     <div className="card" style={{marginBottom:18}}>
-     <h3 style={{marginTop:0}}>সাপ্তাহিক আয় <small style={{color:'#5b6b7c'}}>(demo)</small></h3>
-     <div className="bars">{[35,55,30,70,48,88,64].map((h,i)=>
-      <i key={i} className={i%3===2?'dim':''} style={{height:h+'%'}}/>)}</div>
+     <h3 style={{marginTop:0}}>গত ৭ দিনের verified আয়</h3>
+     {paid.length===0?<div className="empty"><b>এখনো verified পেমেন্ট নেই</b><br/>পেমেন্ট verify হলে এখানে হিসাব আসবে।</div>
+     :<div className="bars">{week.map((w,i)=>
+      <i key={i} title={w.day+' ৳'+w.sum.toLocaleString()} style={{height:Math.max(4,w.sum/weekMax*100)+'%'}}/>)}</div>}
     </div>
     <TxTable/>
    </>}
@@ -159,61 +183,62 @@ export default function Admin(){
       if(form.name.trim().length<2){setFormErr('লিংকের নাম কমপক্ষে ২ অক্ষর হতে হবে');return;}
       if(!a.ok){setFormErr(a.error);return;}
       setFormErr('');
-      setLinks([{name:form.name.trim(),amount:a.value,url:'/checkout?amount='+a.value},...links]);
+      setLinks([{name:form.name.trim(),amount:a.value,url:'/checkout?amount='+a.value+'&orderId=LINK-'+Date.now()+'&merchant='+encodeURIComponent(user?.business||'Hasan Pay')},...links]);
       setForm({name:'',amount:''});}}>Link তৈরি করুন</button>
     </div>
     <div className="card"><h3 style={{marginTop:0}}>আমার লিংকসমূহ</h3>
-     <div style={{overflowX:'auto'}}><table><tbody>{links.map((l,i)=>(
+     {links.length===0?<div className="empty"><b>এখনো কোনো payment link তৈরি হয়নি</b><br/>বাঁ পাশের ফর্ম থেকে প্রথম link তৈরি করুন।</div>
+     :<div style={{overflowX:'auto'}}><table><tbody>{links.map((l,i)=>(
       <tr key={i}><td><b>{l.name}</b><br/><small style={{color:'#5b6b7c'}}>{l.url}</small></td>
        <td><b>৳{l.amount.toLocaleString()}</b></td>
        <td><button type="button" className="btn ghost sm" onClick={async()=>{
          try{await navigator.clipboard.writeText(location.origin+l.url);setCopied(l.name);}catch{setCopied('');prompt('লিংকটি কপি করুন:',location.origin+l.url);}}}>
          {copied===l.name?'Copied ✓':'Copy'}</button></td>
        <td><Link className="btn sm" href={l.url}>Open</Link></td></tr>))}
-     </tbody></table></div>
+     </tbody></table></div>}
     </div>
    </div>}
 
    {tab==='invoices'&&<div className="card">
-    <div style={{overflowX:'auto'}}><table>
-     <thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead>
-     <tbody>{[['INV-001','Demo Customer A',2500,'paid'],['INV-002','Demo Customer B',999,'pending']]
-      .map(r=>(<tr key={r[0]}><td><code>{r[0]}</code></td><td>{r[1]}</td>
-       <td><b>৳{r[2].toLocaleString()}</b></td>
-       <td><span className={'badge '+r[3]}>{r[3]}</span></td></tr>))}</tbody>
-    </table></div></div>}
+    <h3 style={{marginTop:0}}>Invoices (জমা হওয়া পেমেন্ট)</h3>
+    {payments.length===0?<div className="empty"><b>এখনো কোনো invoice নেই</b><br/>Checkout থেকে পেমেন্ট জমা হলে এখানে আসবে।</div>
+    :<div style={{overflowX:'auto'}}><table>
+     <thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead>
+     <tbody>{payments.map(t=>(<tr key={t.id}><td><code>{t.orderId}</code></td>
+       <td>{t.customerName||'—'}</td><td><b>৳{t.amount.toLocaleString()}</b></td>
+       <td><span className={'badge '+(t.status==='verified'?'paid':t.status==='rejected'?'failed':'pending')}>{t.status}</span></td></tr>))}</tbody>
+    </table></div>}</div>}
 
-   {tab==='gateways'&&<OptionsManager options={payOptions} setOptions={setPayOptions} readOnly={!!user?.isDemo}/>}
+   {tab==='gateways'&&<OptionsManager options={payOptions} setOptions={setPayOptions}/>}
 
    {tab==='brands'&&<div className="card">
-    <p style={{marginTop:0,color:'#5b6b7c'}}>একই প্যানেল থেকে একাধিক ব্যবসা/সাইটের পেমেন্ট আলাদা রাখুন।</p>
+    <p style={{marginTop:0,color:'#5b6b7c'}}>আপনার ব্যবসা/প্রতিষ্ঠান (account থেকে)।</p>
     <div style={{overflowX:'auto'}}><table><tbody>
-     {[['BM College Fest','marketing-fest.bmcollege.site'],['NU BD','nubd.site'],['Hasan DM','—']]
-      .map(r=>(<tr key={r[0]}><td><b>{r[0]}</b></td><td>{r[1]}</td>
-       <td><span className="badge paid">active</span></td></tr>))}
+     <tr><td><b>{user?.business||'—'}</b></td><td>{site.defaultReturnUrl||'Return URL সেট করা হয়নি'}</td>
+      <td><span className="badge paid">active</span></td></tr>
     </tbody></table></div></div>}
 
    {tab==='customers'&&<div className="card">
-    <p style={{marginTop:0,color:'#5b6b7c'}}>Demo customers — আসল কাস্টমার পেমেন্ট করলে এখানে আসবে।</p>
-    <div style={{overflowX:'auto'}}><table><tbody>
-     {[['Demo Customer A','2 payments','৳3,499'],['Demo Customer B','1 payment','৳999']]
-      .map(r=>(<tr key={r[0]}><td><b>{r[0]}</b></td><td>{r[1]}</td><td>{r[2]}</td></tr>))}
-    </tbody></table></div></div>}
+    <p style={{marginTop:0,color:'#5b6b7c'}}>Checkout থেকে পেমেন্ট জমা দেওয়া customer-রা।</p>
+    {customers.length===0?<div className="empty"><b>এখনো কোনো customer নেই</b><br/>পেমেন্ট জমা হলে এখানে আসবে।</div>
+    :<div style={{overflowX:'auto'}}><table><tbody>
+     {customers.map((c,i)=>(<tr key={i}><td><b>{c.name}</b><br/><small style={{color:'#5b6b7c'}}>{c.phone}</small></td>
+      <td>{c.count} payments</td><td>৳{c.total.toLocaleString()}</td></tr>))}
+    </tbody></table></div>}</div>}
 
    {tab==='reports'&&<div className="card">
-    <h3 style={{marginTop:0}}>সাপ্তাহিক আয় <small style={{color:'#5b6b7c'}}>(demo)</small></h3>
-    {[['শনি',40],['রবি',65],['সোম',30],['মঙ্গল',80],['বুধ',55],['বৃহঃ',90],['শুক্র',70]]
-     .map(([d,v])=>(<div key={d} style={{display:'flex',alignItems:'center',gap:12,margin:'10px 0'}}>
-      <span style={{width:52,fontWeight:600}}>{d}</span>
+    <h3 style={{marginTop:0}}>গত ৭ দিনের verified আয়</h3>
+    {paid.length===0?<div className="empty"><b>এখনো verified পেমেন্ট নেই</b><br/>Report-এ আসল হিসাবই আসবে।</div>
+    :week.map((w,i)=>(<div key={i} style={{display:'flex',alignItems:'center',gap:12,margin:'10px 0'}}>
+      <span style={{width:64,fontWeight:600}}>{w.day}</span>
       <div style={{flex:1,background:'#edf1f5',borderRadius:8}}>
-       <div style={{height:18,borderRadius:8,background:'linear-gradient(90deg,#0a9d58,#067647)',width:v+'%'}}/></div>
-      <span style={{width:44,color:'#5b6b7c'}}>{v}%</span></div>))}
+       <div style={{height:18,borderRadius:8,background:'linear-gradient(90deg,#0a9d58,#067647)',width:(w.sum/weekMax*100)+'%'}}/></div>
+      <span style={{width:90,color:'#5b6b7c'}}>৳{w.sum.toLocaleString()}</span></div>))}
    </div>}
 
    {tab==='settings'&&<div className="card" style={{maxWidth:640}}>
     <h3 style={{marginTop:0}}>Site Settings</h3>
-    <p style={{color:'#5b6b7c',marginTop:0}}>এখানে বদলালে checkout-এ সঙ্গে
-     সঙ্গে দেখাবে (database বসানো থাকলে স্থায়ী)।</p>
+    <p style={{color:'#5b6b7c',marginTop:0}}>এখানে বদলালে checkout-এ সঙ্গে সঙ্গে দেখাবে এবং database-এ সেভ থাকবে।</p>
     <label htmlFor="set-merchant">Merchant / ব্যবসার নাম (checkout-এ দেখাবে)</label>
     <input id="set-merchant" value={site.merchantName} maxLength={80}
      onChange={e=>setSite({...site,merchantName:e.target.value})}

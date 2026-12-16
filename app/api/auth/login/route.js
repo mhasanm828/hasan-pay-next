@@ -1,8 +1,10 @@
 import {validateLogin} from '../../../../lib/auth';
 import {findUserByEmail,publicUser,dbMode} from '../../../../lib/server/store';
-import {verifyPassword,startSession,rateLimited,clientIp,readJson,json} from '../../../../lib/server/auth';
+import {verifyPassword,startSession,rateLimited,clientIp,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../../lib/server/auth';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 export async function POST(req){
+ const setup=databaseSetupResponse(); if(setup)return setup;
+ try{
  const {data,error,status}=await readJson(req);
  if(error)return json({ok:false,code:error,message:'ভুল অনুরোধ'},status);
  const v=validateLogin(data);
@@ -14,4 +16,5 @@ export async function POST(req){
  if(!ok)return json({ok:false,code:'invalid_credentials',message:'Email বা password ভুল'},401);
  const cookie=await startSession(row.id,!!data.remember,req);
  return json({ok:true,user:publicUser(row),mode:dbMode(),message:'লগইন সফল'},200,{'Set-Cookie':cookie});
+ }catch(e){return databaseErrorResponse(e);}
 }

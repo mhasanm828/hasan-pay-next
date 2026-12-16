@@ -86,12 +86,12 @@ const ok = sig && timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
 
 - `RETURN_URL_HOSTS=marketing-fest.bmcollege.site,marketing-fest.vercel.app`
   বসালে শুধু এই host-গুলোতেই return redirect যাবে (সুপারিশ করা হয়)।
-- `DATABASE_URL` (Neon) না থাকলে pending record server restart-এ মুছে যাবে।
+- `DATABASE_URL` (Neon) বাধ্যতামূলক — না থাকলে checkout setup error দেখাবে, পেমেন্ট জমা নেবে না।
 
 ## মনে রাখবেন
 
-- এটি এখনো **test mode** — আসল টাকা অটো verify হয় না; TrxID দেখে মানুষ
-  verify করে। আসল অটো পেমেন্টের জন্য merchant API / লাইসেন্সপ্রাপ্ত
+- টাকা অটো verify হয় না; TrxID দেখে মানুষ verify করে মূল সাইটে
+  confirm করে। অটো verify-এর জন্য merchant API / লাইসেন্সপ্রাপ্ত
   গেটওয়ে লাগবে।
 - একই TrxID দুইবার submit করা যায় না (409)।
 - Disabled payment option checkout-এ দেখায় না, submit-ও নেয় না।

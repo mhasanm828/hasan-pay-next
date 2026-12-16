@@ -2,13 +2,15 @@ import {randomUUID} from 'node:crypto';
 import {validatePayment} from '../../../../lib/payments';
 import {parseReturnUrl,buildReturnRedirect,PENDING_MESSAGE} from '../../../../lib/checkout';
 import {getOptions,createPayment,findPaymentByTrxId,dbMode} from '../../../../lib/server/store';
-import {rateLimited,clientIp,readJson,json} from '../../../../lib/server/auth';
+import {rateLimited,clientIp,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../../lib/server/auth';
 import {sendWebhook} from '../../../../lib/server/webhook';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 // Hosted-checkout submit (PipraPay model): save the payment as PENDING,
 // then send the customer back to the main website (returnUrl). The main
 // site verifies and confirms the registration itself.
 export async function POST(req){
+ const setup=databaseSetupResponse(); if(setup)return setup;
+ try{
  const {data,error,status}=await readJson(req);
  if(error)return json({ok:false,code:error,message:'ভুল অনুরোধ'},status);
  if(rateLimited('submit:'+clientIp(req),20))
@@ -20,6 +22,8 @@ export async function POST(req){
  const options=await getOptions();
  const method=options.find(o=>o.enabled&&o.name.toLowerCase()===v.method.toLowerCase());
  if(!method)return json({ok:false,code:'method_disabled',message:'এই পেমেন্ট option এখন চালু নেই'},422);
+ if(!method.account&&!method.qrImage)
+  return json({ok:false,code:'method_not_configured',message:'এই option-এর পেমেন্ট নম্বর/QR এখনো সেট করা হয়নি — Admin Panel থেকে বসান'},422);
  if(await findPaymentByTrxId(v.trxid))
   return json({ok:false,code:'duplicate_trxid',message:'এই TrxID আগেই জমা হয়েছে'},409);
  const payment=await createPayment({id:randomUUID(),orderId:v.orderId,
@@ -32,4 +36,5 @@ export async function POST(req){
   message:PENDING_MESSAGE,
   redirectUrl:ret.value?buildReturnRedirect(ret.value,
    {status:'pending',orderId:payment.orderId,paymentId:payment.id}):null});
+ }catch(e){return databaseErrorResponse(e);}
 }

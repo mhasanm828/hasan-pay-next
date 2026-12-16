@@ -8,13 +8,13 @@ import {CATEGORIES,instructionSteps} from '../../lib/options';
 import {fetchOptions} from '../components/options';
 import {fetchMe} from '../components/auth';
 
-// SSLCommerz-style layout, Hasan Pay branding. TEST MODE only:
-// no card number, PIN, OTP or account password is ever asked here —
-// the customer pays in their own app and only enters the TrxID.
+// Hosted checkout (PipraPay model), Hasan Pay branding. No card number,
+// PIN, OTP or account password is ever asked here — the customer pays in
+// their own app and only enters the TrxID, then returns to the main site.
 function Inner(){
  const sp=useSearchParams();
- const parsed=parseAmount(sp.get('amount')??500);
- const amount=parsed.ok?parsed.value:500;
+ const parsed=parseAmount(sp.get('amount'));
+ const amount=parsed.ok?parsed.value:0;
  const order=parseOrderId(sp.get('orderId')||sp.get('order'));
  const [returnUrl,setReturnUrl]=useState(sp.get('returnUrl')||sp.get('return_url')||'');
  const [support,setSupport]=useState('');
@@ -23,7 +23,8 @@ function Inner(){
  const customer={customerName:sp.get('name')||'',customerPhone:sp.get('phone')||'',
   customerEmail:sp.get('email')||''};
  const [options,setOptions]=useState([]);
- const [merchant,setMerchant]=useState('Marketing Fest (Demo)');
+ const [merchant,setMerchant]=useState(merchantParam||'Hasan Pay');
+ const [setupError,setSetupError]=useState('');
  const [tab,setTab]=useState('mobile');
  const [method,setMethod]=useState(null);
  const [trxid,setTrxid]=useState('');
@@ -31,7 +32,8 @@ function Inner(){
  const [busy,setBusy]=useState(false);
 
  useEffect(()=>{(async()=>{
-  const {options:all}=await fetchOptions();
+  const {options:all,error:optError}=await fetchOptions();
+  if(optError)setSetupError(optError);
   const enabled=all.filter(o=>o.enabled);
   setOptions(enabled);
   const first=enabled.find(o=>o.category==='mobile')||enabled[0];
@@ -44,13 +46,15 @@ function Inner(){
    const sup=[d.settings?.supportPhone,d.settings?.supportEmail].filter(Boolean).join(' · ');
    if(sup)setSupport(sup);}catch{}
   const {user}=await fetchMe();
-  if(!merchantParam&&user?.business&&!user.isDemo)setMerchant(user.business);
+  if(!merchantParam&&user?.business)setMerchant(user.business);
  })();},[]);
 
  const inTab=useMemo(()=>options.filter(o=>o.category===tab),[options,tab]);
  const trxCheck=parseTrxId(trxid);
 
  async function pay(){
+  if(!parsed.ok||!order){setMsg({ok:false,text:'Amount ও Order ID মূল ওয়েবসাইট থেকে আসতে হবে'});return;}
+  if(method&&!method.account&&!method.qrImage){setMsg({ok:false,text:'এই option-এর পেমেন্ট নম্বর/QR এখনো সেট করা হয়নি'});return;}
   if(!method){setMsg({ok:false,text:'আগে পেমেন্ট মেথড বেছে নিন'});return;}
   if(!trxCheck.ok){setMsg({ok:false,text:trxCheck.error});return;}
   setBusy(true);setMsg(null);
@@ -89,16 +93,17 @@ function Inner(){
     <Logo dark/>
     <div className="pay-merchant">
      <span>Merchant</span><b>{merchant}</b>
-     <small>Order {order}</small>
+     <small>Order {order||'—'}</small>
     </div>
     <div className="pay-amount"><span>Payable</span>
      <b>৳{amount.toLocaleString()}</b></div>
    </div>
    <p className="pay-testbar" role="note">
-    TEST MODE — আসল টাকা পাঠাবেন না। এখানে কার্ড নম্বর, PIN, OTP বা
-    password কখনো চাওয়া হয় না; শুধু TrxID যাচাই হয়।</p>
-   {!parsed.ok&&<p className="field-error" role="alert">
-    Amount ঠিক ছিল না — ডেমো amount ৳500 ধরা হয়েছে।</p>}
+    এখানে কার্ড নম্বর, PIN, OTP বা password কখনো চাওয়া হয় না —
+    নিজের app-এ পেমেন্ট করে শুধু TrxID জমা দিন।</p>
+   {setupError&&<p className="field-error" role="alert">{setupError}</p>}
+   {(!parsed.ok||!order)&&<p className="field-error" role="alert">
+    Amount ও Order ID ঠিক নেই — মূল ওয়েবসাইটের ফর্ম থেকে আবার আসুন।</p>}
 
    <div className="pay-banner">
     <div>
@@ -111,10 +116,7 @@ function Inner(){
        <img src={qr.qrImage} alt="Bangla QR" width={92} height={92}
         style={{borderRadius:10,background:'#fff',objectFit:'contain'}}/>
        <small>Bangla QR<br/>scan করুন</small></>):(<>
-       <div className="demo-qr" aria-hidden="true">
-        {Array.from({length:49},(_,i)=><i key={i} className={(i*7+i*i)%3?'on':''}/>)}
-       </div>
-       <small>Demo QR placeholder<br/>আসল QR শীঘ্রই</small></>);})()}
+       <small>Bangla QR এখনো<br/>সেট করা হয়নি</small></>);})()}
    </div>
 
    <div className="pay-tabs" role="tablist" aria-label="পেমেন্ট ক্যাটাগরি">
@@ -126,8 +128,8 @@ function Inner(){
    </div>
 
    {options.length===0?(
-    <div className="empty"><b>কোনো পেমেন্ট option চালু নেই</b><br/>
-     Admin Panel → Payment Options থেকে option enable করুন।<br/><br/>
+    <div className="empty"><b>{setupError?'Database সেটআপ বাকি':'কোনো পেমেন্ট option চালু নেই'}</b><br/>
+     {setupError||'Admin Panel → Payment Options থেকে option enable করুন।'}<br/><br/>
      <Link className="btn sm" href="/admin">Admin Panel</Link></div>
    ):inTab.length===0?(
     <div className="empty">এই ক্যাটাগরিতে চালু option নেই — অন্য tab দেখুন।</div>
@@ -154,8 +156,8 @@ function Inner(){
        <img src={method.qrImage} alt="Bangla QR code" width={220} height={220}
         style={{border:'1px solid #d7e0ea',borderRadius:16,background:'#fff',objectFit:'contain'}}/>
        <p style={{margin:'6px 0 0',fontWeight:700}}>Bangla QR scan করে পেমেন্ট করুন</p></>)
-      :(<div className="empty"><b>Demo QR placeholder</b><br/>
-        আসল Bangla QR শীঘ্রই বসানো হবে — এখন scan করবেন না।</div>)}
+      :(<div className="empty"><b>Bangla QR এখনো সেট করা হয়নি</b><br/>
+        Admin Panel → Payment Options থেকে QR ছবি বসান, অথবা অন্য method বেছে নিন।</div>)}
      </div>)}
     <ol style={{margin:'0 0 12px',paddingLeft:22,lineHeight:1.7}}>
      {instructionSteps(method,{amount,orderId:order}).map((step,i)=>(
@@ -173,13 +175,11 @@ function Inner(){
        Reference Copy: {order}</button>
     </div>
     <p style={{margin:'0 0 10px'}}><small style={{color:'#5b6b7c'}}>
-     ⚠️ PIN/OTP শুধু নিজের app-এ দেবেন — Hasan Pay কখনো PIN/OTP চায় না।
-     Test TrxID: <code>DEMO1234</code> অথবা <code>TEST</code> দিয়ে শুরু
-     যেকোনো 8–16 অক্ষরের কোড</small></p>
+     ⚠️ PIN/OTP শুধু নিজের app-এ দেবেন — Hasan Pay কখনো PIN/OTP চায় না।</small></p>
     <label htmlFor="trxid">Transaction ID (TrxID)</label>
     <input id="trxid" value={trxid}
      onChange={e=>{setTrxid(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''));setMsg(null);}}
-     placeholder="e.g. DEMO1234" autoComplete="off" maxLength={16}
+     placeholder="TrxID লিখুন" autoComplete="off" maxLength={16}
      aria-invalid={trxid.length>0&&!trxCheck.ok}/>
     {trxid.length>0&&!trxCheck.ok&&<p className="field-error">{trxCheck.error}</p>}
    </div>}
@@ -189,13 +189,13 @@ function Inner(){
    <div className="pay-foot">
     {cancelUrl?<a className="btn ghost" href={cancelUrl}>Cancel</a>:returnUrl?<a className="btn ghost" href={returnUrl}>Cancel</a>:<Link className="btn ghost" href="/">Cancel</Link>}
     <button type="button" className="btn pay-btn" onClick={pay}
-     disabled={busy||!method||!trxCheck.ok} aria-busy={busy}>
+     disabled={busy||!method||!trxCheck.ok||!parsed.ok||!order||(!method.account&&!method.qrImage)} aria-busy={busy}>
      <Icon n="shield" size={18}/>
      {busy?'জমা হচ্ছে…':`Submit ৳${amount.toLocaleString()}`}</button>
    </div>
-   <p className="pay-terms">Pay চাপলে আপনি Hasan Pay-এর test-mode শর্তে সম্মত হচ্ছেন।
-    এটি ডেমো checkout — আসল লেনদেনের জন্য merchant API / লাইসেন্সপ্রাপ্ত গেটওয়ে লাগবে।
-    Secured by Hasan Pay (test).{support&&<> সাহায্য: <b>{support}</b></>}</p>
+   <p className="pay-terms">Submit করলে পেমেন্ট pending হিসেবে সেভ হবে এবং
+    মূল ওয়েবসাইট verify করে জানিয়ে দেবে। Secured by Hasan Pay.
+    {support&&<> সাহায্য: <b>{support}</b></>}</p>
   </div>
  </main>);
 }

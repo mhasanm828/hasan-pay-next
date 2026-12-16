@@ -16,7 +16,7 @@ export function AuthShell({title,sub,children,footer}){
        <span style={{width:38,height:38,borderRadius:11,background:'rgba(255,255,255,.1)',display:'grid',placeItems:'center',color:'#2fd07f'}}>
         <Icon n={ic} size={19}/></span>{t}</div>))}
     </div>
-    <p style={{marginTop:36}}><span className="badge pending">Test Mode — Demo Auth</span></p>
+    <p style={{marginTop:36}}><span className="badge paid">Database Login</span></p>
     <p style={{color:'#9fb4c9',fontSize:13}}>Server-side login — password scrypt hash আকারে থাকে, session httpOnly cookie-তে।</p>
    </div>
    <div className="login-form">

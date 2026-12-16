@@ -25,7 +25,7 @@ export default function Signup(){
   router.push('/admin'); router.refresh();
  }
  return(<AuthShell title="Merchant Account তৈরি করুন"
-  sub="ফ্রি test-mode account — যেকোনো ডিভাইস থেকে login করে ড্যাশবোর্ড ব্যবহার করুন"
+  sub="Account database-এ সেভ থাকবে — যেকোনো ডিভাইস থেকে login করে ড্যাশবোর্ড ব্যবহার করুন"
   footer={<p style={{color:'#5b6b7c',fontSize:14,textAlign:'center'}}>
    আগেই account আছে? <Link href="/login" style={{color:'#067647',fontWeight:700}}>Login করুন</Link></p>}>
   <form onSubmit={submit} noValidate>
@@ -56,7 +56,7 @@ export default function Signup(){
     <input id="su-agree" type="checkbox" checked={f.agree}
      onChange={e=>set('agree')(e.target.checked)}
      style={{width:'auto',margin:'3px 0 0'}} aria-invalid={!!errors.agree}/>
-    <span>আমি বুঝেছি এটি <b>test mode</b> — এখানে আসল টাকা লেনদেন হয় না, আর account সার্ভারে সংরক্ষিত থাকে (password hash আকারে)।</span>
+    <span>আমি সম্মত — account database-এ সংরক্ষিত থাকবে (password hash আকারে, plain text-এ নয়)।</span>
    </label>
    {errors.form&&<p className="field-error" role="alert">{errors.form}</p>}
    {errors.agree&&<p className="field-error" role="alert">{errors.agree}</p>}

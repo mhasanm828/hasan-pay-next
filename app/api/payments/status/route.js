@@ -1,9 +1,11 @@
 import {findPaymentById,findPaymentByOrder,dbMode} from '../../../../lib/server/store';
-import {json} from '../../../../lib/server/auth';
+import {json,databaseSetupResponse,databaseErrorResponse} from '../../../../lib/server/auth';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 // Main website polls this to confirm a registration after verifying.
 // GET /api/payments/status?orderId=REG-123  (or ?paymentId=...)
 export async function GET(req){
+ const setup=databaseSetupResponse(); if(setup)return setup;
+ try{
  const u=new URL(req.url);
  const paymentId=u.searchParams.get('paymentId');
  const orderId=u.searchParams.get('orderId');
@@ -15,4 +17,5 @@ export async function GET(req){
   id:p.id,orderId:p.orderId,amount:p.amount,method:p.method,trxid:p.trxid,
   status:p.status,customerName:p.customerName,customerPhone:p.customerPhone,
   createdAt:p.createdAt,updatedAt:p.updatedAt}});
+ }catch(e){return databaseErrorResponse(e);}
 }

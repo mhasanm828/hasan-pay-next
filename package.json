@@ -1,6 +1,6 @@
 {
   "name": "hasan-pay-next",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3100",
@@ -15,7 +15,7 @@
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
-  "description": "Self-hosted payment automation prototype for Bangladesh mobile banking (test mode only).",
+  "description": "Self-hosted hosted checkout for Bangladesh mobile banking \u2014 database-backed admin, payment options and pending-payment flow.",
   "engines": {
     "node": ">=20"
   }

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {useRouter,useSearchParams} from 'next/navigation';
 import {AuthShell,Field,PasswordField} from '../components/AuthShell';
 import {validateLogin} from '../../lib/auth';
-import {loginApi,demoLoginApi} from '../components/auth';
+import {loginApi} from '../components/auth';
 
 function LoginForm(){
  const router=useRouter(); const params=useSearchParams();
@@ -44,14 +44,10 @@ function LoginForm(){
      aria-expanded={forgot}>Forgot password?</button>
    </div>
    {forgot&&<p className="field-ok" role="status" style={{background:'#fff8e6',border:'1px solid #f0d48a',borderRadius:12,padding:'12px 14px',color:'#7a5b00'}}>
-    Test mode-এ email reset চালু নেই — আসল email পাঠানো হয় না। Password
-    ভুলে গেলে নতুন email দিয়ে <Link href="/signup" style={{fontWeight:700}}>sign up</Link> করুন,
-    অথবা নিচের demo account দিয়ে ঢুকুন। Production-এ email reset link বসবে।</p>}
+    Email দিয়ে password reset এখনো চালু হয়নি। Password ভুলে গেলে
+    admin-এর সাথে যোগাযোগ করুন।</p>}
    <button type="submit" className="btn" style={{width:'100%'}} disabled={busy}>
     {busy?'লগইন হচ্ছে…':'Log In'}</button>
-   <button type="button" className="btn ghost" style={{width:'100%',marginTop:10}}
-    onClick={async()=>{const r=await demoLoginApi(); if(r.ok){router.push(dest);router.refresh();} else setErrors({form:r.message});}}>
-    Demo account দিয়ে ঢুকুন</button>
   </form>
  </AuthShell>);
 }

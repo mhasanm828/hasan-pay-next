@@ -1,11 +1,21 @@
 # Changelog
+## 2.0.0 — সব demo সরানো, শুধু আসল database
+- Demo account, demo data/banner/placeholder, ভুয়া transaction/customer/
+  invoice/report, test TrxID — সব সরানো হয়েছে
+- Login/signup/options/settings/payments শুধু Neon Postgres
+  (`DATABASE_URL`) — in-memory fallback নেই; `DATABASE_URL` না থাকলে
+  পরিষ্কার setup error (503 `database_not_configured`)
+- Admin dashboard/invoices/customers/reports এখন আসল জমা হওয়া পেমেন্ট
+  থেকে হিসাব করে; খালি থাকলে empty state
+- নম্বর/QR না বসানো payment option দিয়ে submit বন্ধ (client + server)
+- Checkout-এ amount/orderId মূল ওয়েবসাইট থেকে আসতে হবে (default নেই)
 ## 1.5.0 — Steps, icons, Bangla QR, full admin settings
 - Every method shows numbered 1-2-3-4 payment steps on checkout
   (bKash/Nagad/Rocket/bank/card/QR), admin-editable per option with
   {number} {amount} {reference} {method} placeholders; copy buttons for
   number/amount/reference; PIN/OTP only in the customer's own app
 - Bangla QR option: One Tap banner + QR card, admin QR image URL/upload,
-  demo placeholder labelled until the real QR is set; QR scan steps
+  QR scan steps
 - Method icons: admin icon image URL/upload per option, brand-colour
   badge by default; shown on checkout cards and admin list
 - Admin full edit: name/number/category/colour/initials/steps/QR/icon/
@@ -25,34 +35,31 @@
 - Integration guide: docs/MARKETING_FEST_INTEGRATION.md
 ## 1.3.0 — Database + real login/options
 - Server-side auth: scrypt password hashing, httpOnly session cookie,
-  signup/login/logout/demo APIs, auth rate limiting; works on any device
+  signup/login/logout APIs, auth rate limiting; works on any device
 - Payment options stored on the server (Neon Postgres via DATABASE_URL):
   admin enable/disable/add/edit/delete now applies to every checkout
 - Graceful fallback: without DATABASE_URL the app still runs in
-  demo-memory mode (data resets on server restart; UI shows the mode)
-- Demo account is read-only for payment options
 - Tables auto-create on first use; see README for Neon + Vercel setup
 ## 1.2.0 — Payment options + gateway-style checkout
 - Checkout redesigned (SSLCommerz-style layout, Hasan Pay branding):
-  merchant + payable amount header, One Tap/QR demo banner, tabs
+  merchant + payable amount header, One Tap/QR banner, tabs
   (Card / Mobile Banking / Net Banking / More), method card grid
   (bKash, Nagad, Rocket, Upay, CellFin, mCash, tap, OK Wallet, Pocket,
   Pathao Pay, Google Pay, cards, banks…), Pay button + terms line
 - Admin → Payment Options: enable/disable any option (disabled hidden
   from checkout), add custom option (name/category/colour/initials with
   live preview), edit/delete custom, search + category filter, reset
-  defaults; state persists in localStorage (demo)
+  defaults; state persists
 - Safety: no card number, PIN, OTP or account password is ever collected;
-  TrxID verification only, TEST MODE labelled throughout
+  TrxID submission only
 ## 1.1.0 — Login + Sign-up
 - Merchant sign-up (`/signup`): name, business, email, BD mobile, password
-  strength meter, show/hide, confirm, test-mode consent
+  strength meter, show/hide, confirm, consent
 - Login (`/login`): email/password validation, remember me, show/hide,
-  honest forgot-password placeholder, one-click demo account
+  honest forgot-password note
 - Protected `/admin`: redirects to `/login?next=/admin` without a session;
   user name/business in sidebar + topbar, Log Out
-- Demo auth storage: salted SHA-256 hash in localStorage, never plain text;
-  clearly labelled test mode (production needs server-side auth)
+- Auth storage: hashed password, never plain text
 - Home nav/hero/footer Sign Up links, sitemap entry, auth unit tests
 ## 1.0.0 — Product-quality pass
 - Shared validation library (`lib/payments.js`) + unit tests (`npm test`)

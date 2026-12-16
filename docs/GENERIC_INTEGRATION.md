@@ -114,5 +114,6 @@ checkout-এই দেখায় (admin থেকে বদলানো যা
 - একই TrxID দুইবার জমা হয় না; disabled option-এ submit হয় না।
 - Hasan Pay env-এ `RETURN_URL_HOSTS` বসালে শুধু অনুমোদিত host-এই
   return redirect যাবে।
-- এখনো test mode: আসল টাকা মানুষ TrxID দেখে verify করে; অটো verify-এর
-  জন্য merchant API / লাইসেন্সপ্রাপ্ত গেটওয়ে লাগবে।
+- টাকা মানুষ TrxID দেখে verify করে; অটো verify-এর জন্য merchant API /
+  লাইসেন্সপ্রাপ্ত গেটওয়ে লাগবে।
+- `DATABASE_URL` (Neon) বাধ্যতামূলক — না থাকলে setup error দেখাবে।

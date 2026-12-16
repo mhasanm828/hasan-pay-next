@@ -1,63 +1,78 @@
-# Hasan Pay — Self-hosted Payment Automation (TEST MODE)
+# Hasan Pay — Self-hosted Hosted Checkout
 
-বাংলাদেশের মোবাইল ব্যাংকিং (bKash, Nagad, Rocket, Upay)-এর জন্য payment link,
-invoice, transaction tracking ও webhook automation-এর **কার্যকর প্রোটোটাইপ**।
-Marketing Fest-এর রেজিস্ট্রেশন ও স্টল বুকিং পেমেন্ট অটোমেশনের জন্য তৈরি।
+বাংলাদেশের মোবাইল ব্যাংকিং (bKash, Nagad, Rocket, Upay, Bangla QR ইত্যাদি)-এর
+জন্য PipraPay-ধাঁচের hosted checkout: মূল ওয়েবসাইটের ফর্ম থেকে customer
+redirect হয়ে এখানে আসে, পেমেন্ট option বেছে ধাপে ধাপে নির্দেশনা দেখে
+নিজের app-এ পেমেন্ট করে TrxID জমা দেয়, তারপর মূল ওয়েবসাইটে ফিরে যায়
+(`status=pending`)। মূল ওয়েবসাইট verify করে registration confirm করে।
 
-> ⚠️ **Test mode only — এখানে আসল টাকা লেনদেন হয় না।**
-> আসল পেমেন্ট নিতে bKash/Nagad **merchant API** অথবা লাইসেন্সপ্রাপ্ত গেটওয়ে
-> (SSLCommerz / PortPos ইত্যাদি) লাগবে। কোনো আসল API key এই রেপোতে নেই।
+> **কোনো demo data নেই।** Login, payment options, settings আর জমা হওয়া
+> পেমেন্ট — সবই আসল database (Neon Postgres)-এ থাকে।
+> `DATABASE_URL` না বসালে site পরিষ্কার setup error দেখাবে, demo চলবে না।
+> কার্ড নম্বর, PIN, OTP বা password এই সাইটে কখনো চাওয়া হয় না।
 
 ## Pages
 
 | Route | কী আছে |
 |---|---|
-| `/` | Landing — features, gateways, how it works, Developer API |
-| `/admin` | Dashboard, Transactions (search/filter), Payment Links, Invoices, Payment Options (add/edit/delete custom, enable/disable — সার্ভারে সেভ, সব checkout-এ সঙ্গে সঙ্গে কার্যকর), Brands, Customers, Reports, API & Settings (demo data) |
-| `/checkout?amount=2500&order=STALL-001` | SSLCommerz-ধাঁচের test checkout — merchant/amount, One Tap/QR banner (demo), Card/Mobile/Net/More tab, method grid, TrxID যাচাই। কার্ড নম্বর/PIN/OTP কখনো চাওয়া হয় না |
-| `/signup` | Merchant sign-up (নাম, ব্যবসা, email, মোবাইল, password strength) — server-side account, যেকোনো ডিভাইসে login |
-| `/login` | Merchant login (remember me, show/hide password, demo account) — `/admin` login ছাড়া খোলে না |
-| `POST /api/checkout/submit` | Hosted checkout submit — pending save + return redirect |
-| `GET /api/payments/status?orderId=` | Payment status (main site confirm-এর জন্য) |
-| `POST /api/payments` | Test TrxID verification API (legacy) |
-| `GET /api/payments` | Health/mode check |
+| `/` | Landing — features, gateways, how it works, integration |
+| `/signup` | Merchant sign-up — account database-এ সেভ, যেকোনো ডিভাইসে login |
+| `/login` | Merchant login — `/admin` login ছাড়া খোলে না |
+| `/admin` | Dashboard (আসল পেমেন্ট থেকে হিসাব), Transactions, Payment Links, Invoices, Payment Options (add/edit/delete, enable/disable, নম্বর/QR/icon/steps), Brands, Customers, Reports, Settings |
+| `/checkout?amount=999&orderId=REG-123&merchant=Marketing+Fest&returnUrl=https://...` | Hosted checkout — Card/Mobile Banking/Net Banking/More tab, method grid, ধাপে ধাপে নির্দেশনা, Bangla QR, TrxID submit → pending → returnUrl redirect |
+| `POST /api/checkout/submit` | পেমেন্ট pending হিসেবে database-এ সেভ + return redirect |
+| `GET /api/payments/status?orderId=` | Payment status (মূল সাইটের confirm-এর জন্য) |
+| `GET /api/payments` | API নির্দেশনা |
 
-Test TrxID: `DEMO1234` অথবা `TEST` দিয়ে শুরু যেকোনো 8–16 অক্ষরের কোড।
-একই TrxID দ্বিতীয়বার ব্যবহার করলে `409 duplicate_trxid` আসবে।
+খালি অবস্থায় সব জায়গায় empty state দেখায় — ভুয়া transaction/customer/আয়
+কোথাও বসানো নেই। Payment option-এর নামগুলো default তালিকায় থাকে, কিন্তু
+প্রতিটার পেমেন্ট নম্বর, QR ছবি, icon আর নির্দেশনা Admin Panel থেকে বসাতে
+হবে; নম্বর/QR না বসানো option দিয়ে পেমেন্ট জমা দেওয়া যাবে না।
 
-## Auth + Database (v1.3.0)
+## Database সেটআপ (Neon free + Vercel) — ধাপে ধাপে
 
-- **Server-side login:** password **scrypt hash** আকারে থাকে (plain text নয়),
-  session **httpOnly cookie**-তে। Sign-up করা account যেকোনো ফোন/ব্রাউজারে
-  login হবে। Auth endpoint-এ rate limit আছে।
-- **Payment Options সার্ভারে:** admin Nagad disable করলে **সব customer-এর
-  checkout** থেকে Nagad লুকিয়ে যাবে।
-- **Demo account** এক ক্লিকে ঢোকা যায়, কিন্তু demo থেকে option বদলানো যায় না।
-- Forgot password এখনো placeholder (email পাঠানো হয় না) — production-এ
-  email reset বসাতে হবে।
+1. https://neon.tech -এ free account খুলুন (GitHub/Google দিয়ে login করা যায়)।
+2. **New Project** → নাম দিন `hasan-pay` → **Create**।
+3. Project তৈরি হলে **Connection string** দেখাবে
+   (`postgresql://...?sslmode=require` ধরনের লম্বা লেখা) — **Copy** করুন।
+   এটাই আপনার `DATABASE_URL`। কাউকে/কোথাও শেয়ার করবেন না।
+4. Vercel-এ এই repo-র project খুলুন → **Settings → Environment Variables**।
+5. Name: `DATABASE_URL`, Value: কপি করা connection string → **Save**।
+6. **Deployments → সর্বশেষটা → Redeploy** করুন।
+7. Site খুলে **Sign Up** করুন — account database-এ তৈরি হবে। Admin
+   sidebar-এ **"Database ✓"** দেখলেই বুঝবেন সব ঠিক আছে।
+   Table (`users`, `sessions`, `payment_options`, `payments`, `settings`)
+   নিজে নিজে তৈরি হয়ে যাবে — আলাদা কিছু করতে হবে না।
+8. Admin Panel → **Payment Options**-এ গিয়ে প্রতিটা method-এর আসল
+   পেমেন্ট নম্বর, Bangla QR ছবি আর icon বসান; যেগুলো ব্যবহার করবেন না
+   সেগুলো **Disable** করে দিন।
+9. Admin Panel → **Settings**-এ merchant নাম, support নম্বর আর মূল
+   ওয়েবসাইটের default return URL বসান।
 
-### Database বসানো (Neon free + Vercel) — Hasan-এর জন্য ধাপে ধাপে
+`DATABASE_URL` ছাড়া login/signup/checkout/admin — সব জায়গায়
+"Database সেটআপ হয়নি" error দেখাবে। এটাই স্বাভাবিক; উপরের ধাপ শেষ
+করলেই চলবে।
 
-1. https://neon.tech -এ free account খুলুন → **New Project** (নাম: `hasan-pay`)।
-2. Project তৈরি হলে **Connection string** কপি করুন
-   (`postgresql://...?sslmode=require` ধরনের লম্বা লেখা)।
-3. Vercel-এ এই repo-র project খুলুন → **Settings → Environment Variables** →
-   Name: `DATABASE_URL`, Value: কপি করা connection string → **Save**।
-4. Vercel-এ **Deployments → সর্বশেষটা → Redeploy** করুন।
-5. Site খুলে sign up করুন, তারপর admin sidebar-এ **"Database ✓"** লেখা
-   দেখলেই বুঝবেন database চালু। Table (`users`, `sessions`,
-   `payment_options`) নিজে নিজে তৈরি হয়ে যাবে — আলাদা কিছু করতে হবে না।
+ঐচ্ছিক env: `NEXT_PUBLIC_SITE_URL` (নিজের domain),
+`RETURN_URL_HOSTS` (শুধু অনুমোদিত return host),
+`WEBHOOK_URL` + `WEBHOOK_SECRET` (মূল সাইটে webhook)।
+দেখুন `.env.example`।
 
-> ⚠️ `DATABASE_URL` না বসালে site চলবে **demo-memory** mode-এ: login/options
-> কাজ করবে কিন্তু server restart হলে data মুছে যাবে। Admin sidebar-এ mode
-> লেখা থাকে। Connection string কখনো GitHub/chat-এ শেয়ার করবেন না।
+## Auth
+
+- Password **scrypt hash** আকারে database-এ থাকে (plain text নয়),
+  session **httpOnly cookie**-তে; শুধু token-এর hash সেভ হয়।
+- Auth endpoint-এ rate limit আছে।
+- Forgot password (email reset) এখনো চালু হয়নি — password ভুলে গেলে
+  database থেকে user মুছে নতুন করে sign up করতে হবে।
 
 ## Run locally
 
 ```bash
 npm install
+# .env.local ফাইলে DATABASE_URL=... বসান (Neon connection string)
 npm run dev        # http://localhost:3100
-npm test           # validation unit tests (node --test)
+npm test           # unit tests (node --test)
 npm run build      # production build
 npm run check      # tests + build
 ```
@@ -66,56 +81,45 @@ Node.js ≥ 20 লাগবে।
 
 ## Deploy (Vercel)
 
-1. Vercel-এ এই GitHub repo import করুন — framework preset **Next.js** অটো ধরা পড়বে।
-2. Environment variable বসান: `DATABASE_URL` (Neon connection string —
-   উপরের ধাপ দেখুন) আর ঐচ্ছিক `NEXT_PUBLIC_SITE_URL=https://your-domain`।
-3. Deploy করুন। `DATABASE_URL` ছাড়াও deploy ভাঙবে না (demo-memory mode),
-   তবে আসল ব্যবহারের জন্য database অবশ্যই বসাতে হবে।
+1. Vercel-এ এই GitHub repo import করুন — framework preset **Next.js**
+   অটো ধরা পড়বে।
+2. উপরের ধাপে `DATABASE_URL` বসান।
+3. Deploy করুন, Sign Up করে admin-এ ঢুকুন, payment option-গুলোর
+   নম্বর/QR বসান।
 
-## API
+## Integration (মূল ওয়েবসাইট থেকে)
 
-```http
-POST /api/payments
-Content-Type: application/json
+ফর্ম পূরণের পর customer-কে redirect করুন:
 
-{ "amount": 2500, "method": "bKash", "trxid": "TEST1234", "orderId": "STALL-001" }
+```
+https://your-pay-domain/checkout?amount=999&orderId=REG-123
+  &merchant=Marketing%20Fest
+  &returnUrl=https://marketing-fest.bmcollege.site/payment-return
+  &name=...&phone=...&email=...
 ```
 
-সফল হলে `200 { "mode":"test", "status":"paid", ... }`।
-ভুল ইনপুটে machine-readable `code` সহ error আসে:
-`invalid_amount` / `invalid_method` / `invalid_trxid` / `duplicate_trxid` /
-`rate_limited` (429) / `too_large` (413) / `invalid_content_type` (415)।
-Amount অবশ্যই পূর্ণ সংখ্যা, ৳1–৳500,000।
+পেমেন্ট জমা হলে customer ফিরবে
+`returnUrl?status=pending&orderId=REG-123&paymentId=...` — মূল সাইট
+"অপেক্ষা করুন, verify করে জানানো হবে" দেখাবে, TrxID verify করে confirm
+করবে। বিস্তারিত: [`docs/MARKETING_FEST_INTEGRATION.md`](docs/MARKETING_FEST_INTEGRATION.md) ·
+যেকোনো website: [`docs/GENERIC_INTEGRATION.md`](docs/GENERIC_INTEGRATION.md)
 
 ## Quality & security
 
-- Security headers: CSP, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy,
-  Permissions-Policy, HSTS (`next.config.mjs`)।
-- API: content-type/size check, input validation, per-IP rate limit (demo,
-  in-memory), `Cache-Control: no-store`, duplicate-TrxID guard।
+- Security headers: CSP, `X-Frame-Options: DENY`, `nosniff`,
+  Referrer-Policy, Permissions-Policy, HSTS (`next.config.mjs`)।
+- API: content-type/size check, input validation, rate limit,
+  `Cache-Control: no-store`, duplicate-TrxID guard (database unique)।
 - Accessibility: skip link, labelled forms, `aria-invalid`/live regions,
   radio-group method picker, switch toggles, focus-visible, reduced-motion।
-- SEO: metadata + Open Graph/Twitter, canonical, `robots.txt`, `sitemap.xml`,
-  web manifest, favicon।
-- States: custom 404, error boundary, loading spinner, empty-search state।
-
-## Production-এ যেতে যা লাগবে
-
-1. bKash/Nagad merchant API অথবা লাইসেন্সপ্রাপ্ত গেটওয়ের চুক্তি।
-2. `DATABASE_URL` বসানো (auth + options-এর জন্য তৈরি), এরপর transactions,
-   payment links, webhook log-ও database-এ নেওয়া (এখন demo data)।
-3. Signed webhook delivery + retry, audit log, refund flow।
-4. Rate limit ও duplicate-check database/Redis-এ নেওয়া (এখন in-memory demo)।
+- SEO: metadata + Open Graph/Twitter, canonical, `robots.txt`,
+  `sitemap.xml`, web manifest, favicon।
+- States: custom 404, error boundary, loading, empty states,
+  database-setup error state।
 
 ## Note on origin
 
-Admin কাঠামো PipraPay-এর ধারণা থেকে অনুপ্রাণিত, কিন্তু **সব কোড নিজস্ব original**
-— PipraPay-এর (AGPL-3.0 PHP) কোনো কোড কপি করা হয়নি।
+Admin কাঠামো PipraPay-এর ধারণা থেকে অনুপ্রাণিত, কিন্তু **সব কোড নিজস্ব
+original** — PipraPay-এর (AGPL-3.0 PHP) কোনো কোড কপি করা হয়নি।
 
-© 2026 Md Hasan Mahmud · Test Mode — no real transactions
-
-## Marketing Fest integration
-
-Hosted checkout flow (redirect → options/TrxID → pending → return):
-[`docs/MARKETING_FEST_INTEGRATION.md`](docs/MARKETING_FEST_INTEGRATION.md) ·
-যেকোনো website-এর জন্য: [`docs/GENERIC_INTEGRATION.md`](docs/GENERIC_INTEGRATION.md)
+© 2026 Md Hasan Mahmud

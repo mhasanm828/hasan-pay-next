@@ -1,16 +1,19 @@
 import {getOptions,replaceOptions,dbMode} from '../../../lib/server/store';
-import {currentUser,readJson,json} from '../../../lib/server/auth';
+import {currentUser,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../lib/server/auth';
 import {validateOption,DEFAULT_OPTIONS} from '../../../lib/options';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 // Public read: checkout (any device/customer) sees exactly these options.
 export async function GET(){
- return json({ok:true,mode:dbMode(),options:await getOptions()});
+ const setup=databaseSetupResponse(); if(setup)return setup;
+ try{return json({ok:true,mode:dbMode(),options:await getOptions()});}
+ catch(e){return databaseErrorResponse(e);}
 }
 // Authenticated write: enable/disable/add/edit/delete applies to everyone.
 export async function PUT(req){
+ const setup=databaseSetupResponse(); if(setup)return setup;
+ try{
  const user=await currentUser(req);
  if(!user)return json({ok:false,code:'unauthorized',message:'আগে login করুন'},401);
- if(user.isDemo)return json({ok:false,code:'demo_read_only',message:'Demo account থেকে option বদলানো যায় না — নিজের account দিয়ে login করুন'},403);
  const {data,error,status}=await readJson(req,2097152);
  if(error)return json({ok:false,code:error,message:'ভুল অনুরোধ'},status);
  const list=Array.isArray(data.options)?data.options:null;
@@ -29,5 +32,6 @@ export async function PUT(req){
  }
  const options=await replaceOptions(clean);
  return json({ok:true,mode:dbMode(),options,
-  message:dbMode()==='database'?'সেভ হয়েছে — সব checkout-এ এখনই কার্যকর':'সেভ হয়েছে (demo memory — DATABASE_URL বসালে স্থায়ী হবে)'});
+  message:'সেভ হয়েছে — সব checkout-এ এখনই কার্যকর'});
+ }catch(e){return databaseErrorResponse(e);}
 }

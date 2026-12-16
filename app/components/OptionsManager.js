@@ -1,10 +1,11 @@
 'use client';
 import {useMemo,useState} from 'react';
 import {CATEGORIES,categoryLabel,validateOption,initialsOf} from '../../lib/options';
-import {saveOptionsApi,defaultOptions} from './options';
+import {saveOptionsApi} from './options';
+import {DEFAULT_OPTIONS} from '../../lib/options';
 import {MethodIcon} from './ui';
 
-export default function OptionsManager({options,setOptions,readOnly=false}){
+export default function OptionsManager({options,setOptions}){
  const [query,setQuery]=useState(''); const [cat,setCat]=useState('all');
  const [form,setForm]=useState({id:'',name:'',category:'mobile',color:'#067647',initials:'',account:'',instructions:'',qrImage:'',iconImage:''});
  const [err,setErr]=useState(''); const [msg,setMsg]=useState('');
@@ -15,7 +16,6 @@ export default function OptionsManager({options,setOptions,readOnly=false}){
 
  const [saving,setSaving]=useState(false);
  async function update(next,note){
-  if(readOnly){setMsg('Demo account থেকে option বদলানো যায় না — নিজের account দিয়ে login করুন');return;}
   const prev=options; setOptions(next); setSaving(true);
   const r=await saveOptionsApi(next); setSaving(false);
   if(!r.ok){setOptions(prev); setMsg(r.message||'সেভ হয়নি'); return;}
@@ -119,8 +119,7 @@ export default function OptionsManager({options,setOptions,readOnly=false}){
         style={{border:'1px solid #d7e0ea',borderRadius:10,objectFit:'contain',background:'#fff'}}/>
        <button type="button" className="btn ghost sm"
         onClick={()=>setForm({...form,qrImage:'',iconImage:''})}>QR মুছুন</button></span>}
-      <small style={{color:'#5b6b7c'}}>আসল Bangla QR পরে বসালেই checkout-এ
-       দেখাবে; এখন খালি থাকলে demo placeholder দেখায়।</small></div>
+      <small style={{color:'#5b6b7c'}}>QR বসালে checkout-এ দেখাবে; খালি থাকলে checkout-এ 'QR সেট করা হয়নি' দেখাবে।</small></div>
      <div className="opt-preview" aria-hidden="true">
       <span className="pay-badge" style={{background:form.color}}>
        {form.initials||initialsOf(form.name)||'?'}</span>
@@ -136,8 +135,7 @@ export default function OptionsManager({options,setOptions,readOnly=false}){
    </form>
    <p style={{color:'#5b6b7c',fontSize:14,marginBottom:0}}>
     Option যোগ/চালু/বন্ধ করলেই সার্ভারে সেভ হয় — সব customer-এর checkout-এ
-    সঙ্গে সঙ্গে কার্যকর (database বসানো থাকলে স্থায়ী)। আসল গেটওয়ে চালু করতে
-    merchant API / লাইসেন্সপ্রাপ্ত গেটওয়ে লাগবে।</p>
+    সঙ্গে সঙ্গে কার্যকর এবং database-এ স্থায়ীভাবে সেভ হয়।</p>
   </div>
 
   <div className="toolbar">
@@ -150,7 +148,7 @@ export default function OptionsManager({options,setOptions,readOnly=false}){
     {CATEGORIES.map(([k,l])=><option key={k} value={k}>{l}</option>)}
    </select>
    <button type="button" className="btn ghost sm"
-    onClick={()=>{update(defaultOptions(),'Default options ফিরিয়ে আনা হয়েছে');}}>
+    onClick={()=>{if(confirm('Default method তালিকা ফিরিয়ে আনবেন? বসানো নম্বর/QR মুছে যাবে।'))update(DEFAULT_OPTIONS.map(o=>({...o,account:'',instructions:'',qrImage:'',iconImage:''})),'Default options ফিরিয়ে আনা হয়েছে');}}>
     Reset defaults</button>
   </div>
   <p role="status" style={{color:'#5b6b7c',margin:'0 0 10px'}}>
