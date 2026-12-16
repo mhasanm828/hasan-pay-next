@@ -103,3 +103,20 @@ test('checkout hides empty category tabs, key info prominent on top', async () =
   // key info block comes before the tabs/grid
   assert.ok(page.indexOf('pay-keyinfo') < page.indexOf('pay-tabs'));
 });
+test('payment links saved in DB, inline edit, login loop fix, CellFin mobile', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const store = await readFile(new URL('../lib/server/store.js', import.meta.url), 'utf8');
+  const admin = await readFile(new URL('../app/admin/page.js', import.meta.url), 'utf8');
+  const auth = await readFile(new URL('../app/components/auth.js', import.meta.url), 'utf8');
+  const om = await readFile(new URL('../app/components/OptionsManager.js', import.meta.url), 'utf8');
+  assert.match(store,/payment_links/); assert.match(store,/listLinks/); assert.match(store,/deleteLink/);
+  assert.match(admin,/api\/admin\/links/); assert.match(admin,/database-এ সেভ/);
+  assert.match(auth,/mePromise=null/); assert.match(auth,/hp-user/);
+  assert.match(om,/inline\?\.id===o\.id/);
+  const {normalizeOptionCategory} = await import('../lib/options.js');
+  assert.equal(normalizeOptionCategory({id:'cellfin',name:'CellFin',category:'card'}).category,'mobile');
+  const {validateLinkInput,checkoutPath} = await import('../lib/links.js');
+  assert.equal(validateLinkInput({name:'Stall',amount:2500}).ok,true);
+  assert.equal(validateLinkInput({name:'x',amount:0}).ok,false);
+  assert.match(checkoutPath({amount:2500,orderId:'LINK-1',merchantId:'HP-ABCDEFGHIJ',merchant:'Fest'}),/mid=HP-ABCDEFGHIJ/);
+});

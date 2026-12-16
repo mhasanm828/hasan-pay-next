@@ -29,7 +29,7 @@ export default function OptionsManager({options,setOptions}){
   o.name.toLowerCase().includes(query.toLowerCase())),[options,cat,query]);
  const enabledCount=options.filter(o=>o.enabled).length;
 
- const [saving,setSaving]=useState(false); const [accounts,setAccounts]=useState({}); const [fees,setFees]=useState({});
+ const [saving,setSaving]=useState(false); const [accounts,setAccounts]=useState({}); const [fees,setFees]=useState({}); const [inline,setInline]=useState(null);
  async function update(next,note){
   if(saving)return false;
   const prev=options; setOptions(next); setSaving(true); setMsg(''); setErr('');
@@ -193,7 +193,7 @@ export default function OptionsManager({options,setOptions}){
 
   <div className="card"><div style={{overflowX:'auto'}}><table>
    <thead><tr><th>Option</th><th>নাম্বার / Account + Fee</th><th>Status</th><th>Enable / Disable</th><th>Action</th></tr></thead>
-   <tbody>{shown.map(o=>(
+   <tbody>{shown.map(o=>(<>
     <tr key={o.id}>
      <td><span style={{display:'flex',gap:10,alignItems:'center'}}>
       <MethodIcon option={o} size={34}/>
@@ -246,10 +246,39 @@ export default function OptionsManager({options,setOptions}){
      <td><span style={{display:'flex',gap:6}}>
        <button type="button" className="btn ghost sm" aria-label={o.name+' উপরে'} onClick={()=>move(o,-1)}>↑</button>
        <button type="button" className="btn ghost sm" aria-label={o.name+' নিচে'} onClick={()=>move(o,1)}>↓</button>
-       <button type="button" className="btn ghost sm" onClick={()=>edit(o)}>Edit</button>
+       <button type="button" className="btn ghost sm" aria-expanded={inline?.id===o.id}
+        onClick={()=>setInline(inline?.id===o.id?null:{id:o.id,name:o.name,category:o.category,account:o.account||'',instructions:o.instructions||'',feePercent:o.feePercent||'',feeFixed:o.feeFixed||''})}>
+        {inline?.id===o.id?'বন্ধ করুন':'✏️ Edit'}</button>
        {o.custom&&<button type="button" className="btn ghost sm" onClick={()=>remove(o)}>Delete</button>}
       </span></td>
-    </tr>))}
+    </tr>
+    {inline?.id===o.id&&<tr key={o.id+'-edit'}><td colSpan="5">
+     <div className="opt-form">
+      <div><label>নাম</label><input value={inline.name} maxLength={40}
+       onChange={e=>setInline({...inline,name:e.target.value})}/></div>
+      <div><label>Category</label><select value={inline.category}
+       onChange={e=>setInline({...inline,category:e.target.value})}>
+       {CATEGORIES.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></div>
+      <div><label>নাম্বার / Account</label><input value={inline.account} maxLength={30}
+       onChange={e=>setInline({...inline,account:e.target.value})}/></div>
+      <div><label>Fee %</label><input type="number" inputMode="decimal" min="0" max="100" step="0.01"
+       value={inline.feePercent} onChange={e=>setInline({...inline,feePercent:e.target.value})}/></div>
+      <div><label>Fixed fee ৳</label><input type="number" inputMode="numeric" min="0" step="1"
+       value={inline.feeFixed} onChange={e=>setInline({...inline,feeFixed:e.target.value})}/></div>
+      <div style={{gridColumn:'1/-1'}}><label>Instructions (প্রতি লাইনে এক ধাপ, খালি = auto)</label>
+       <textarea rows={3} maxLength={1500} value={inline.instructions}
+        onChange={e=>setInline({...inline,instructions:e.target.value})}/></div>
+     </div>
+     <span style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+      <button type="button" className="btn sm" disabled={saving} onClick={async()=>{
+       const v=validateOption({...o,...inline},options);
+       if(!v.ok){setErr(Object.values(v.errors)[0]);return;}
+       const ok=await update(options.map(x=>x.id===o.id?{...x,...v.value,enabled:x.enabled}:x),v.value.name+' আপডেট হয়েছে');
+       if(ok)setInline(null);}}>{saving?'সেভ হচ্ছে…':'✓ Save'}</button>
+      <button type="button" className="btn ghost sm" onClick={()=>setInline(null)}>Cancel</button>
+     </span>
+    </td></tr>}
+    </>))}
     {shown.length===0&&<tr><td colSpan="5">
      <div className="empty"><b>কোনো option মেলেনি</b><br/>Search বা filter বদলে দেখুন।</div>
     </td></tr>}

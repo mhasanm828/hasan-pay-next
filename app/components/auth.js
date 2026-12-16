@@ -10,7 +10,11 @@ async function post(path,body){
  }catch{return {ok:false,message:'সার্ভারে সংযোগ হয়নি, আবার চেষ্টা করুন'};}
 }
 export const signupApi=(fields,password)=>post('/api/auth/signup',{...fields,password,confirm:password,agree:true});
-export const loginApi=(email,password,remember)=>post('/api/auth/login',{email,password,remember});
+export const loginApi=async(email,password,remember)=>{
+ const r=await post('/api/auth/login',{email,password,remember});
+ if(r.ok&&r.user){mePromise=null; // stale pre-login null check must not bounce Admin back to Welcome Back
+  try{sessionStorage.setItem('hp-user',JSON.stringify(r.user));}catch{}}
+ return r;};
 export const logoutApi=async()=>{try{sessionStorage.removeItem('hp-user');}catch{} mePromise=null; return post('/api/auth/logout');};
 let mePromise=null;
 // Cached user (name/business only, no secrets) so Admin renders
@@ -32,7 +36,7 @@ export function fetchMe(){
    return {user:d.user||null,mode:d.mode||'setup-required',
     setupError:r.status===503?(d.message||'Database সেটআপ হয়নি'):''};
   }catch{return {user:null,mode:'setup-required',setupError:'সার্ভারে সংযোগ হয়নি'};}
-  finally{setTimeout(()=>{mePromise=null;},30000);}
+  finally{setTimeout(()=>{mePromise=null;},3000);}
  })();
  return mePromise;
 }

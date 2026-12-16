@@ -125,6 +125,8 @@ export default function Admin(){
     .then(sd=>{if(sd.settings)setSite(sd.settings);}).catch(()=>{});
    fetch('/api/admin/payments',{cache:'no-store'}).then(async r=>{
     const d=await r.json(); if(r.ok)setPayments(d.payments||[]);}).catch(()=>{});
+   fetch('/api/admin/links',{cache:'no-store'}).then(async r=>{
+    const d=await r.json(); if(r.ok)setLinks(d.links||[]);}).catch(()=>{});
   })();},[router]);
  const [txMsg,setTxMsg]=useState(null);
  async function markPayment(id,action){
@@ -156,7 +158,7 @@ export default function Admin(){
  const [payOptions,setPayOptions]=useState([]); const [dbMode,setDbMode]=useState(''); const [payments,setPayments]=useState([]);
  const [form,setForm]=useState({name:'',amount:''});
  const [query,setQuery]=useState(''); const [status,setStatus]=useState('all');
- const [copied,setCopied]=useState(''); const [formErr,setFormErr]=useState(''); const [hookMsg,setHookMsg]=useState(null);
+ const [copied,setCopied]=useState(''); const [formErr,setFormErr]=useState(''); const [linkBusy,setLinkBusy]=useState(false); const [hookMsg,setHookMsg]=useState(null);
  const [gen,setGen]=useState({amount:'999',orderId:'REG-1001',merchant:'BMC Marketing Fest',returnUrl:'https://marketing-fest.bmcollege.site/payment-return',cancelUrl:'https://marketing-fest.bmcollege.site/register'});
  const [site,setSite]=useState({merchantName:'',merchantLogo:'',supportPhone:'',supportEmail:'',defaultReturnUrl:''});
  async function saveSite(){
@@ -306,23 +308,35 @@ export default function Admin(){
      <label htmlFor="link-amount">Amount (৳)</label>
      <input id="link-amount" type="number" inputMode="numeric" min="1" max="500000" step="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="2500"/>
      {formErr&&<p className="field-error" role="alert">{formErr}</p>}
-     <button type="button" className="btn" onClick={()=>{
+     <button type="button" className="btn" disabled={linkBusy} onClick={async()=>{
       const a=parseAmount(form.amount);
       if(form.name.trim().length<2){setFormErr('লিংকের নাম কমপক্ষে ২ অক্ষর হতে হবে');return;}
       if(!a.ok){setFormErr(a.error);return;}
-      setFormErr('');
-      setLinks([{name:form.name.trim(),amount:a.value,url:'/checkout?amount='+a.value+'&orderId=LINK-'+Date.now()+'&mid='+(user?.merchantId||'')+'&merchant='+encodeURIComponent(user?.business||'Hasan Pay')},...links]);
-      setForm({name:'',amount:''});}}>Link তৈরি করুন</button>
+      setFormErr(''); setLinkBusy(true);
+      try{
+       const r=await fetch('/api/admin/links',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({name:form.name.trim(),amount:a.value})});
+       const d=await r.json().catch(()=>({}));
+       if(r.ok&&d.link){setLinks(ls=>[d.link,...ls]); setForm({name:'',amount:''});}
+       else setFormErr(d.message||'Link সেভ হয়নি — আবার চেষ্টা করুন');
+      }catch{setFormErr('সার্ভারে সংযোগ হয়নি');}
+      setLinkBusy(false);}}>{linkBusy?'সেভ হচ্ছে…':'Link তৈরি করুন (database-এ সেভ হবে)'}</button>
     </div>
     <div className="card"><h3 style={{marginTop:0}}>আমার লিংকসমূহ</h3>
-     {links.length===0?<div className="empty"><b>এখনো কোনো payment link তৈরি হয়নি</b><br/>বাঁ পাশের ফর্ম থেকে প্রথম link তৈরি করুন।</div>
-     :<div style={{overflowX:'auto'}}><table><tbody>{links.map((l,i)=>(
-      <tr key={i}><td><b>{l.name}</b><br/><small style={{color:'#5b6b7c'}}>{l.url}</small></td>
+     <p style={{color:'#5b6b7c',marginTop:0}}>সব link database-এ সেভ থাকে — refresh/logout-এও হারাবে না।</p>
+     {links.length===0?<div className="empty"><b>এখনো কোনো payment link তৈরি হয়নি</b><br/>বাঁ পাশের ফর্ম থেকে প্রথম link তৈরি করুন — তৈরি হলেই এখানে সেভ হয়ে থাকবে।</div>
+     :<div style={{overflowX:'auto'}}><table><tbody>{links.map(l=>(
+      <tr key={l.id}><td><b>{l.name}</b><br/><small style={{color:'#5b6b7c',wordBreak:'break-all'}}>{l.url}</small></td>
        <td><b>৳{l.amount.toLocaleString()}</b></td>
        <td><button type="button" className="btn ghost sm" onClick={async()=>{
-         try{await navigator.clipboard.writeText(location.origin+l.url);setCopied(l.name);}catch{setCopied('');prompt('লিংকটি কপি করুন:',location.origin+l.url);}}}>
-         {copied===l.name?'Copied ✓':'Copy'}</button></td>
-       <td><Link className="btn sm" href={l.url}>Open</Link></td></tr>))}
+         try{await navigator.clipboard.writeText(location.origin+l.url);setCopied(l.id);}catch{setCopied('');prompt('লিংকটি কপি করুন:',location.origin+l.url);}}}>
+         {copied===l.id?'Copied ✓':'Copy'}</button></td>
+       <td><Link className="btn sm" href={l.url}>Open</Link></td>
+       <td><button type="button" className="btn ghost sm" aria-label={l.name+' link মুছুন'} onClick={async()=>{
+         if(!confirm(l.name+' link মুছে ফেলবেন?'))return;
+         const r=await fetch('/api/admin/links/'+l.id,{method:'DELETE'});
+         if(r.ok)setLinks(ls=>ls.filter(x=>x.id!==l.id));
+         else setFormErr('Link মুছা যায়নি');}}>Delete</button></td></tr>))}
      </tbody></table></div>}
     </div>
    </div>}

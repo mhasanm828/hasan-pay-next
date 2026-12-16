@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.0
+- Payment Links database-এ সেভ: list page-এ সব link থাকে, refresh/logout-এ হারায় না, Copy/Open/Delete
+- Payment Option inline edit: row-তেই Edit খুলে নাম/category/নাম্বার/fee/instructions বদলে Save
+- Login loop fix: login-এর আগের null check cache হয়ে Admin থেকে Welcome Back-এ ফেরত পাঠাত — এখন login হলেই সরাসরি Admin
+- CellFin সবসময় Mobile Banking category-তে (পুরনো ভুল saved category-ও ঠিক হয়)
+
 ## 2.6.2
 - Checkout: খালি category tab (Card/Net/More-এ enabled option না থাকলে) hide — customer খালি tab-এ গিয়ে confuse হবে না, নিচে অন্য category-র option-ও দেখাবে না; একটাই category থাকলে tab bar-ই নেই
 - Number + Amount + Reference checkout-এর উপরে বড় prominent card-এ (প্রতিটার Copy button সহ), steps-এর নিচের duplicate copy button বাদ
