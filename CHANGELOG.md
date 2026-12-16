@@ -1,4 +1,8 @@
 # Changelog
+## 2.1.0 — আসল brand logo + bKash Merchant + mobile menu
+- Ball/letter icon বাদ: প্রতিটা method-এ আসল brand logo (official site/Wikimedia থেকে bundle, public/icons)
+- bKash আর bKash Merchant আলাদা option; Merchant-এ Payment steps (Send Money নয়)
+- Mobile admin: উপরে hamburger toggle, menu drawer-এ লুকানো, content Dashboard থেকে শুরু
 ## 2.0.5 — Setup ছাড়া enable নয়
 - Default সব option disabled; নাম্বার/account/QR setup না করলে toggle disabled + 'আগে setup করুন'
 - Checkout-এ শুধু setup + enabled option; server-ও একই নিয়ম enforce করে

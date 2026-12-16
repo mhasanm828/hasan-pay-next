@@ -19,12 +19,11 @@ export function Icon({n,size=22}){return(<svg width={size} height={size} viewBox
 export function Logo({dark=false}){return(<Link href="/" className="logo" style={dark?{color:'#07182e'}:undefined}><span className="logo-mark"><Icon n="wallet" size={21}/></span><span>Hasan<em>Pay</em></span></Link>)}
 export const GATEWAYS=[['bKash','#e2136e'],['Nagad','#f6921e'],['Rocket','#8c3494'],['Upay','#d9a400'],['SSLCommerz','#1b4f9c'],['Stripe','#635bff']];
 export const METHOD_COLOR={bKash:'#e2136e',Nagad:'#e07b12',Rocket:'#8c3494',Upay:'#b8860b',SSLCommerz:'#1b4f9c',Stripe:'#635bff'};
-// Brand icon for a payment method: admin-uploaded icon image if set,
-// otherwise a brand-colour badge with the method initials. Official
-// logos are not bundled — admin can upload/URL the real icon.
-const BUILTIN_ICONS=new Set(['visa','mastercard','amex','bkash','nagad','rocket','upay','cellfin','mcash','tap','okwallet','pocket','pathaopay','nexuspay','brac','city','ebl','dbbl','banglaqr','gpay','applepay','paypal','sslcommerz','stripe']);
+// Brand icon: admin-uploaded icon if set, else bundled real brand logo.
+// Real brand logos bundled in public/icons (official/Wikimedia sources).
+const BUILTIN_ICONS={visa:'svg',mastercard:'svg',amex:'svg',bkash:'svg','bkash-merchant':'svg',nagad:'svg',rocket:'svg',upay:'svg',cellfin:'svg',mcash:'svg',tap:'svg',okwallet:'svg',pocket:'svg',pathaopay:'svg',nexuspay:'svg',brac:'svg',city:'svg',ebl:'svg',dbbl:'svg',banglaqr:'svg',gpay:'svg',applepay:'svg',paypal:'svg',sslcommerz:'svg',stripe:'svg'};
 export function MethodIcon({option,size=44}){
- const src=option?.iconImage||(BUILTIN_ICONS.has(option?.id)?'/icons/'+option.id+'.svg':'');
+ const src=option?.iconImage||(BUILTIN_ICONS[option?.id]?'/icons/'+option.id+'.'+BUILTIN_ICONS[option.id]:'');
  if(src)return(
   // eslint-disable-next-line @next/next/no-img-element
   <img src={src} alt={option.name+' icon'} width={size} height={size}

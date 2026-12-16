@@ -42,7 +42,7 @@ export default function Admin(){
   else alert(d.message||'Status বদলানো যায়নি');
  }
  async function logout(){await logoutApi(); router.push('/login'); router.refresh();}
- const [tab,setTab]=useState('dashboard');
+ const [tab,setTab]=useState('dashboard'); const [menuOpen,setMenuOpen]=useState(false);
  const [links,setLinks]=useState([]);
  const [payOptions,setPayOptions]=useState([]); const [dbMode,setDbMode]=useState(''); const [payments,setPayments]=useState([]);
  const [form,setForm]=useState({name:'',amount:''});
@@ -112,11 +112,18 @@ export default function Admin(){
    </ol>
   </div></main>);
  return(<div className="admin-shell">
-  <aside className="sidebar">
+  <div className="mobile-bar">
+   <button type="button" className="hamburger" aria-label="Menu খুলুন/বন্ধ করুন"
+    aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?'✕':'☰'}</button>
+   <Logo/><span className="mobile-title">{current[2]}</span>
+  </div>
+  {menuOpen&&<button type="button" className="drawer-overlay" aria-label="Menu বন্ধ করুন"
+   onClick={()=>setMenuOpen(false)}/>}
+  <aside className={'sidebar'+(menuOpen?' open':'')}>
    <Logo/>
    <p className="side-sub">Admin Panel{dbMode==='database'?' · Database ✓':''}</p>
    {MENU.map(([k,ic,l])=>(
-    <button type="button" key={k} className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>setTab(k)}>
+    <button type="button" key={k} className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>{setTab(k);setMenuOpen(false);}}>
      <Icon n={ic} size={19}/>{l}</button>))}
    <div className="side-foot">
     {user&&<div className="side-user">
