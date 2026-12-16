@@ -59,3 +59,33 @@ test('checkout merchant logo + powered by, no Hasan Pay header logo', async () =
   const admin = await readFile(new URL('../app/admin/page.js', import.meta.url), 'utf8');
   assert.match(admin,/set-logo/);
 });
+test('short reference: last name part + full registration, no space', async () => {
+  const {shortReference} = await import('../lib/options.js');
+  assert.equal(shortReference('Md Hasan','21223052045'),'Hasan21223052045');
+  assert.equal(shortReference('Md Hasan Mahmud','21223052045'),'Mahmud21223052045');
+  assert.equal(shortReference('','21223052045'),'21223052045');
+  assert.equal(shortReference('Hasan',''),'Hasan');
+});
+test('net banking: NexusPay/banks normalise to net tab', async () => {
+  const {normalizeOptionCategory,DEFAULT_OPTIONS} = await import('../lib/options.js');
+  assert.equal(DEFAULT_OPTIONS.find(o=>o.id==='nexuspay').category,'net');
+  assert.equal(normalizeOptionCategory({id:'nexuspay',name:'NexusPay',category:'mobile'}).category,'net');
+  assert.equal(normalizeOptionCategory({id:'custom-x',name:'Sonali Bank',category:'mobile'}).category,'net');
+  assert.equal(normalizeOptionCategory({id:'bkash',name:'bKash',category:'mobile'}).category,'mobile');
+});
+test('login check does not flash: cached user + background load', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const admin = await readFile(new URL('../app/admin/page.js', import.meta.url), 'utf8');
+  const auth = await readFile(new URL('../app/components/auth.js', import.meta.url), 'utf8');
+  assert.match(admin,/cachedUser\(\)/);
+  assert.doesNotMatch(admin,/Login যাচাই হচ্ছে/);
+  assert.match(auth,/mePromise/);
+});
+test('refresh stays on same admin page + Hasan Pay zoom loading', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const admin = await readFile(new URL('../app/admin/page.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../app/globals.css', import.meta.url), 'utf8');
+  const loading = await readFile(new URL('../app/loading.js', import.meta.url), 'utf8');
+  assert.match(admin,/hp-admin-tab/); assert.match(admin,/location\.hash/);
+  assert.match(css,/@keyframes hp-zoom/); assert.match(loading,/hp-loading-logo/);
+});

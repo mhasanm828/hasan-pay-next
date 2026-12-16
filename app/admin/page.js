@@ -1,13 +1,14 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {fetchMe,logoutApi} from '../components/auth';
+import {fetchMe,logoutApi,cachedUser} from '../components/auth';
 import OptionsManager from '../components/OptionsManager';
 import {fetchOptions} from '../components/options';
 import Link from 'next/link';
 import {Icon,METHOD_COLOR} from '../components/ui';
 import {Logo} from '../components/Logo';
 import {parseAmount,isValidHttpsUrl} from '../../lib/payments';
+import {normalizeOptionCategory} from '../../lib/options';
 
 const MENU=[
  ['dashboard','grid','Dashboard'],['transactions','swap','Transactions'],
@@ -112,16 +113,19 @@ export default function Admin(){
  const router=useRouter();
  const [user,setUser]=useState(null); const [authChecked,setAuthChecked]=useState(false); const [setupError,setSetupError]=useState('');
  useEffect(()=>{(async()=>{
+   const cached=cachedUser();
+   if(cached){setUser(cached); setAuthChecked(true);} // instant, no flash
    const {user:u,mode,setupError}=await fetchMe();
    if(setupError){setSetupError(setupError);setAuthChecked(true);return;}
    if(!u){router.replace('/login?next=/admin');return;}
-   setUser(u); setDbMode(mode);
-   const o=await fetchOptions(); setPayOptions(o.options); setDbMode(o.mode);
-   try{const sr=await fetch('/api/settings',{cache:'no-store'});
-    const sd=await sr.json(); if(sd.settings)setSite(sd.settings);}catch{}
-   try{const r=await fetch('/api/admin/payments',{cache:'no-store'});
-    const d=await r.json(); if(r.ok)setPayments(d.payments||[]);}catch{}
-   setAuthChecked(true);})();},[router]);
+   setUser(u); setDbMode(mode); setAuthChecked(true);
+   // Data loads in background — panel already visible/smooth.
+   fetchOptions().then(o=>{setPayOptions(o.options.map(normalizeOptionCategory)); setDbMode(o.mode);}).catch(()=>{});
+   fetch('/api/settings',{cache:'no-store'}).then(r=>r.json())
+    .then(sd=>{if(sd.settings)setSite(sd.settings);}).catch(()=>{});
+   fetch('/api/admin/payments',{cache:'no-store'}).then(async r=>{
+    const d=await r.json(); if(r.ok)setPayments(d.payments||[]);}).catch(()=>{});
+  })();},[router]);
  const [txMsg,setTxMsg]=useState(null);
  async function markPayment(id,action){
   const next={verify:'verified',reject:'rejected',pending:'pending'}[action];
@@ -139,7 +143,15 @@ export default function Admin(){
   setTimeout(()=>setTxMsg(null),4000);
  }
  async function logout(){await logoutApi(); router.push('/login'); router.refresh();}
- const [tab,setTab]=useState('dashboard'); const [menuOpen,setMenuOpen]=useState(false);
+ const [tab,setTabState]=useState('dashboard');
+ const setTab=(t)=>{setTabState(t);
+  try{localStorage.setItem('hp-admin-tab',t);
+   history.replaceState(null,'','#'+t);}catch{}};
+ useEffect(()=>{ // refresh: যে page-এ ছিল সেখানেই থাকবে
+  try{const h=location.hash.replace('#','');
+   const saved=h||localStorage.getItem('hp-admin-tab');
+   if(saved&&MENU.some(m=>m[0]===saved))setTabState(saved);}catch{}
+ },[]); const [menuOpen,setMenuOpen]=useState(false);
  const [links,setLinks]=useState([]);
  const [payOptions,setPayOptions]=useState([]); const [dbMode,setDbMode]=useState(''); const [payments,setPayments]=useState([]);
  const [form,setForm]=useState({name:'',amount:''});
@@ -204,8 +216,10 @@ export default function Admin(){
   </div>);
  }
 
- if(!authChecked)return(<main id="main" className="center-page">
-  <p role="status">Login যাচাই হচ্ছে…</p></main>);
+ if(!authChecked)return(<main id="main" className="center-page" aria-busy="true">
+  <div className="card state-card">
+  <div className="hp-loading-logo" aria-hidden="true">Hasan<em>Pay</em></div>
+  <p role="status">Admin Panel খুলছে…</p></div></main>);
  if(setupError)return(<main id="main" className="center-page">
   <div className="card" style={{width:'100%',maxWidth:560}}>
    <h1 style={{marginTop:0}}>Database সেটআপ বাকি</h1>

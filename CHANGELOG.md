@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.1
+- Reference short: নামের শেষ অংশ + পুরো registration, space ছাড়া (Hasan21223052045)
+- Net Banking fix: NexusPay/bank account Net Banking tab-এই দেখাবে (পুরনো saved 'mobile' category read-এ ঠিক হয়), সব tab clickable
+- Login smooth: cached user-এ Admin সঙ্গে সঙ্গে খোলে, "Login যাচাই" flash নেই, data background-এ লোড
+
 ## 2.6.0
 - Checkout header: merchant logo+name (admin Settings upload), Hasan Pay only small Powered by footer
 - Method-wise distinct steps; Reference = name + registration, copy buttons with feedback

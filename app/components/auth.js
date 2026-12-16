@@ -11,12 +11,28 @@ async function post(path,body){
 }
 export const signupApi=(fields,password)=>post('/api/auth/signup',{...fields,password,confirm:password,agree:true});
 export const loginApi=(email,password,remember)=>post('/api/auth/login',{email,password,remember});
-export const logoutApi=()=>post('/api/auth/logout');
-export async function fetchMe(){
- try{
-  const r=await fetch('/api/auth/me',{cache:'no-store'});
-  const d=await r.json().catch(()=>({}));
-  return {user:d.user||null,mode:d.mode||'setup-required',
-   setupError:r.status===503?(d.message||'Database সেটআপ হয়নি'):''};
- }catch{return {user:null,mode:'setup-required',setupError:'সার্ভারে সংযোগ হয়নি'};}
+export const logoutApi=async()=>{try{sessionStorage.removeItem('hp-user');}catch{} mePromise=null; return post('/api/auth/logout');};
+let mePromise=null;
+// Cached user (name/business only, no secrets) so Admin renders
+// instantly on refresh instead of flashing "Login যাচাই হচ্ছে…";
+// the server session is still verified in the background.
+export function cachedUser(){
+ try{return JSON.parse(sessionStorage.getItem('hp-user')||'null');}catch{return null;}
+}
+export function fetchMe(){
+ if(mePromise)return mePromise;
+ mePromise=(async()=>{
+  try{
+   const r=await fetch('/api/auth/me',{cache:'no-store'});
+   const d=await r.json().catch(()=>({}));
+   try{
+    if(d.user)sessionStorage.setItem('hp-user',JSON.stringify(d.user));
+    else sessionStorage.removeItem('hp-user');
+   }catch{}
+   return {user:d.user||null,mode:d.mode||'setup-required',
+    setupError:r.status===503?(d.message||'Database সেটআপ হয়নি'):''};
+  }catch{return {user:null,mode:'setup-required',setupError:'সার্ভারে সংযোগ হয়নি'};}
+  finally{setTimeout(()=>{mePromise=null;},30000);}
+ })();
+ return mePromise;
 }

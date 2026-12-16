@@ -4,7 +4,7 @@ import {useSearchParams} from 'next/navigation';
 import Link from 'next/link';
 import {Icon,MethodIcon} from '../components/ui';
 import {parseAmount,parseTrxId,parseOrderId} from '../../lib/payments';
-import {CATEGORIES,instructionSteps,computeFee,feeLabel} from '../../lib/options';
+import {CATEGORIES,instructionSteps,computeFee,feeLabel,shortReference,normalizeOptionCategory} from '../../lib/options';
 import {fetchOptions} from '../components/options';
 
 // Hosted checkout (PipraPay model), Hasan Pay branding. No card number,
@@ -40,7 +40,7 @@ function Inner(){
   const {options:all,merchant:mInfo,error:optError}=await fetchOptions(mid);
   if(optError)setSetupError(optError);
   if(!merchantParam&&mInfo?.business)setMerchant(mInfo.business);
-  const enabled=all.filter(o=>o.enabled&&(o.account||o.qrImage));
+  const enabled=all.map(normalizeOptionCategory).filter(o=>o.enabled&&(o.account||o.qrImage));
   setOptions(enabled);
   const first=enabled.find(o=>o.category==='mobile')||enabled[0];
   if(first){setMethod(first);setTab(first.category);}
@@ -65,7 +65,7 @@ function Inner(){
  const inTab=useMemo(()=>options.filter(o=>o.category===tab),[options,tab]);
  const calc=computeFee(amount,method||{}); // total updates on method select
  const trxCheck=parseTrxId(trxid);
- const reference=[customer.customerName,order].filter(Boolean).join(' ').trim()||order;
+ const reference=shortReference(customer.customerName,order);
  const copyText=async(t,k)=>{try{await navigator.clipboard.writeText(t);setCopied(k);setTimeout(()=>setCopied(''),2000);}catch{}};
 
  async function pay(){
@@ -151,7 +151,7 @@ function Inner(){
     {CATEGORIES.map(([k,label])=>{
      const n=options.filter(o=>o.category===k).length;
      return(<button type="button" role="tab" key={k} aria-selected={tab===k}
-      className={tab===k?'on':''} onClick={()=>setTab(k)} disabled={n===0}>
+      className={tab===k?'on':''} onClick={()=>setTab(k)}>
       {label}{n>0&&<small>{n}</small>}</button>);})}
    </div>
 

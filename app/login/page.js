@@ -1,10 +1,10 @@
 'use client';
-import {useState,Suspense} from 'react';
+import {useState,useEffect,Suspense} from 'react';
 import Link from 'next/link';
 import {useRouter,useSearchParams} from 'next/navigation';
 import {AuthShell,Field,PasswordField} from '../components/AuthShell';
 import {validateLogin} from '../../lib/auth';
-import {loginApi} from '../components/auth';
+import {loginApi,fetchMe,cachedUser} from '../components/auth';
 
 function LoginForm(){
  const router=useRouter(); const params=useSearchParams();
@@ -14,6 +14,10 @@ function LoginForm(){
  const [remember,setRemember]=useState(true);
  const [errors,setErrors]=useState({}); const [busy,setBusy]=useState(false);
  const [forgot,setForgot]=useState(false);
+ useEffect(()=>{ // login থাকলে login page নয়, সরাসরি panel
+  if(cachedUser()){router.replace(dest);return;}
+  fetchMe().then(({user})=>{if(user)router.replace(dest);}).catch(()=>{});
+ },[]);
 
  async function submit(e){
   e.preventDefault();
