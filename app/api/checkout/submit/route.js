@@ -4,6 +4,7 @@ import {parseReturnUrl,buildReturnRedirect,PENDING_MESSAGE} from '../../../../li
 import {getOptions,createPayment,findPaymentByTrxId,dbMode} from '../../../../lib/server/store';
 import {rateLimited,clientIp,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../../lib/server/auth';
 import {sendWebhook} from '../../../../lib/server/webhook';
+import {computeFee} from '../../../../lib/options';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 // Hosted-checkout submit (PipraPay model): save the payment as PENDING,
 // then send the customer back to the main website (returnUrl). The main
@@ -26,8 +27,9 @@ export async function POST(req){
   return json({ok:false,code:'method_not_configured',message:'এই option-এর পেমেন্ট নম্বর/QR এখনো সেট করা হয়নি — Admin Panel থেকে বসান'},422);
  if(await findPaymentByTrxId(v.trxid))
   return json({ok:false,code:'duplicate_trxid',message:'এই TrxID আগেই জমা হয়েছে'},409);
+ const calc=computeFee(v.amount,method); // fee from admin settings, never client
  const payment=await createPayment({id:randomUUID(),orderId:v.orderId,
-  amount:v.amount,method:method.name,trxid:v.trxid,returnUrl:ret.value,
+  amount:calc.amount,fee:calc.fee,total:calc.total,method:method.name,trxid:v.trxid,returnUrl:ret.value,
   customerName:String(data.customerName||'').trim().slice(0,80),
   customerPhone:String(data.customerPhone||'').trim().slice(0,20),
   customerEmail:String(data.customerEmail||'').trim().slice(0,120)});

@@ -1,4 +1,11 @@
 # Changelog
+## 2.3.0 — Method fee + QR upload
+- প্রতিটা payment method-এ admin থেকে Fee % + Fixed fee (৳) set করা যাবে (row-তেই input + Save, Edit form-এও)
+- Checkout-এ method select করলেই total auto update: Amount + Fee = মোট দিতে হবে breakdown, header/steps/Copy/Submit সব total অনুযায়ী
+- Transaction-এ amount, fee, total আলাদা save; Dashboard/Admin-এ breakdown দেখায়; server নিজে fee হিসাব করে (client-এর total বিশ্বাস করে না)
+- Bangla QR শুধু Bangla QR option-এ: card-এ বড় QR upload বাটন + preview (অন্য method-এ QR নয়)
+- Checkout One Tap-এ Bangla QR বড় (240px) + scan steps
+- TrxID submit-এর পর Pending/Review page: breakdown, ৫ সেকেন্ড countdown-এ returnUrl-এ auto redirect, 'এখনই ফিরুন' + cancelUrl বাটন
 ## 2.2.0 — Transaction status button + Integration page
 - প্রতিটা transaction card-এ বড় ✅ Received / ❌ Failed / ⏳ Pending button, এক tap-এ update, Dashboard count সঙ্গে সঙ্গে বদলায়
 - নতুন Integration page: amount/orderId/returnUrl বসালেই payment link, HTML বাটন ও JavaScript redirect code copy-paste (Marketing Fest example সহ)

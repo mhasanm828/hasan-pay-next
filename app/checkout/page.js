@@ -4,7 +4,7 @@ import {useSearchParams} from 'next/navigation';
 import Link from 'next/link';
 import {Icon,Logo,MethodIcon} from '../components/ui';
 import {parseAmount,parseTrxId,parseOrderId} from '../../lib/payments';
-import {CATEGORIES,instructionSteps} from '../../lib/options';
+import {CATEGORIES,instructionSteps,computeFee,feeLabel} from '../../lib/options';
 import {fetchOptions} from '../components/options';
 import {fetchMe} from '../components/auth';
 
@@ -30,6 +30,7 @@ function Inner(){
  const [trxid,setTrxid]=useState('');
  const [msg,setMsg]=useState(null);
  const [busy,setBusy]=useState(false);
+ const [pending,setPending]=useState(null); const [count,setCount]=useState(5);
 
  useEffect(()=>{(async()=>{
   const {options:all,error:optError}=await fetchOptions();
@@ -49,7 +50,15 @@ function Inner(){
   if(!merchantParam&&user?.business)setMerchant(user.business);
  })();},[]);
 
+ useEffect(()=>{ // pending page: countdown, then back to main website
+  if(!pending?.redirectUrl)return;
+  setCount(5);
+  const iv=setInterval(()=>setCount(c=>c-1),1000);
+  const to=setTimeout(()=>{window.location.href=pending.redirectUrl;},5000);
+  return ()=>{clearInterval(iv);clearTimeout(to);};
+ },[pending]);
  const inTab=useMemo(()=>options.filter(o=>o.category===tab),[options,tab]);
+ const calc=computeFee(amount,method||{}); // total updates on method select
  const trxCheck=parseTrxId(trxid);
 
  async function pay(){
@@ -64,26 +73,29 @@ function Inner(){
     body:JSON.stringify({amount,method:method.name,trxid:trxCheck.value,
      orderId:order,returnUrl,...customer})});
    const d=await r.json();
-   if(r.ok&&d.redirectUrl){
-    setMsg({ok:true,text:d.message+' মূল ওয়েবসাইটে ফিরিয়ে নেওয়া হচ্ছে…'});
-    setTimeout(()=>{window.location.href=d.redirectUrl;},1200);
-    return;
-   }
-   setMsg({ok:r.ok,text:d.message});
+   if(r.ok){setPending({message:d.message,redirectUrl:d.redirectUrl||'',payment:d.payment});return;}
+   setMsg({ok:false,text:d.message});
   }catch{setMsg({ok:false,text:'সার্ভারে সংযোগ হয়নি, আবার চেষ্টা করুন।'});}
   setBusy(false);
  }
 
- if(msg?.ok)return(<main id="main" className="center-page">
+ if(pending)return(<main id="main" className="center-page">
   <div className="card" style={{width:'100%',maxWidth:520}}>
    <div className="success" role="status">
     <div className="tick"><Icon n="check" size={36}/></div>
-    <h2 style={{margin:'0 0 8px'}}>পেমেন্ট জমা হয়েছে — Pending</h2>
-    <p style={{color:'#5b6b7c'}}>{msg.text}</p>
-    <p>Order <code>{order}</code> · {method?.name} · <b>৳{amount.toLocaleString()}</b></p>
+    <h2 style={{margin:'0 0 8px'}}>পেমেন্ট জমা হয়েছে — Pending / Review</h2>
+    <p style={{color:'#5b6b7c'}}>{pending.message}</p>
+    <p>Order <code>{order}</code> · {method?.name}</p>
+    <p>Amount ৳{calc.amount.toLocaleString()}{calc.fee>0&&<> + Fee ৳{calc.fee.toLocaleString()}</>} = <b>Total ৳{calc.total.toLocaleString()}</b></p>
     <p style={{color:'#5b6b7c'}}>অপেক্ষা করুন — মূল ওয়েবসাইট verify করে
      registration confirm করে জানিয়ে দেবে।</p>
-    {returnUrl?<a className="btn" href={returnUrl}>মূল ওয়েবসাইটে ফিরুন</a>
+    {pending.redirectUrl?(<>
+     <p aria-live="polite"><b>{Math.max(0,count)} সেকেন্ডে</b> মূল ওয়েবসাইটে ফিরিয়ে নেওয়া হচ্ছে…</p>
+     <div style={{display:'flex',gap:10,justifyContent:'center',flexWrap:'wrap'}}>
+      <a className="btn" href={pending.redirectUrl}>এখনই মূল ওয়েবসাইটে ফিরুন</a>
+      {cancelUrl&&<a className="btn ghost" href={cancelUrl}>Cancel করে ফিরুন</a>}
+     </div></>)
+     :returnUrl?<a className="btn" href={returnUrl}>মূল ওয়েবসাইটে ফিরুন</a>
      :<Link className="btn" href="/">হোমে ফিরুন</Link>}
    </div></div></main>);
 
@@ -95,8 +107,8 @@ function Inner(){
      <span>Merchant</span><b>{merchant}</b>
      <small>Order {order||'—'}</small>
     </div>
-    <div className="pay-amount"><span>Payable</span>
-     <b>৳{amount.toLocaleString()}</b></div>
+    <div className="pay-amount"><span>Payable{calc.fee>0?' (fee সহ)':''}</span>
+     <b>৳{calc.total.toLocaleString()}</b></div>
    </div>
    <p className="pay-testbar" role="note">
     এখানে কার্ড নম্বর, PIN, OTP বা password কখনো চাওয়া হয় না —
@@ -105,19 +117,25 @@ function Inner(){
    {(!parsed.ok||!order)&&<p className="field-error" role="alert">
     Amount ও Order ID ঠিক নেই — মূল ওয়েবসাইটের ফর্ম থেকে আবার আসুন।</p>}
 
-   <div className="pay-banner">
+   {(()=>{const qr=options.find(o=>o.id==='banglaqr');
+     return qr?.qrImage?(
+   <div className="pay-banner" style={{flexDirection:'column',textAlign:'center',alignItems:'center'}}>
     <div>
-     <b>One Tap / QR Pay</b>
-     <p>নিজের অ্যাপে পেমেন্ট করে TrxID জমা দিন — verify করে জানানো হবে।</p>
+     <b>One Tap / Bangla QR Pay</b>
+     <p>নিচের QR scan করে পেমেন্ট করুন — তারপর নিচে TrxID জমা দিন।</p>
     </div>
-    {(()=>{const qr=options.find(o=>o.id==='banglaqr');
-      return qr?.qrImage?(<>
-       {/* eslint-disable-next-line @next/next/no-img-element */}
-       <img src={qr.qrImage} alt="Bangla QR" width={92} height={92}
-        style={{borderRadius:10,background:'#fff',objectFit:'contain'}}/>
-       <small>Bangla QR<br/>scan করুন</small></>):(<>
-       <small>Bangla QR এখনো<br/>সেট করা হয়নি</small></>);})()}
-   </div>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={qr.qrImage} alt="Bangla QR code" width={240} height={240}
+     style={{borderRadius:16,background:'#fff',objectFit:'contain',border:'1px solid #d7e0ea'}}/>
+    <ol style={{textAlign:'left',margin:'4px 0 0',paddingLeft:22,lineHeight:1.7}}>
+     <li>আপনার ব্যাংক / মোবাইল ব্যাংকিং app খুলুন, QR Scan-এ যান</li>
+     <li>উপরের Bangla QR code-টি scan করুন</li>
+     <li>Amount মিলিয়ে নিন: <b>৳{computeFee(amount,qr).total.toLocaleString()}</b>{computeFee(amount,qr).fee>0&&<> (Amount ৳{amount.toLocaleString()} + Fee ৳{computeFee(amount,qr).fee.toLocaleString()})</>}</li>
+     <li>Reference-এ লিখুন: <b>{order}</b></li>
+     <li>নিজের app-এ নিজের PIN দিয়ে পেমেন্ট সম্পন্ন করুন</li>
+     <li>নিচে Bangla QR বেছে TrxID জমা দিন</li>
+    </ol>
+   </div>):null;})()}
 
    <div className="pay-tabs" role="tablist" aria-label="পেমেন্ট ক্যাটাগরি">
     {CATEGORIES.map(([k,label])=>{
@@ -142,11 +160,17 @@ function Inner(){
        onClick={()=>{setMethod(o);setMsg(null);}}>
        <MethodIcon option={o}/>
        <b style={{color:o.color}}>{o.name}</b>
+       <small style={{color:'#5b6b7c'}}>{feeLabel(o)}</small>
        {method?.id===o.id&&<span className="pay-check" aria-hidden="true">✓</span>}
       </button>))}
     </div>)}
 
    {method&&<div className="pay-verify">
+    <div aria-live="polite" style={{background:'#f6f9fc',border:'1px solid #d7e0ea',borderRadius:12,padding:'10px 14px',margin:'0 0 12px',lineHeight:1.9}}>
+     <div style={{display:'flex',justifyContent:'space-between'}}><span>Amount</span><b>৳{calc.amount.toLocaleString()}</b></div>
+     <div style={{display:'flex',justifyContent:'space-between'}}><span>{method.name} fee{calc.feePercent?' ('+calc.feePercent+'%)':''}{calc.feeFixed?' + ৳'+calc.feeFixed.toLocaleString():''}</span><b>৳{calc.fee.toLocaleString()}</b></div>
+     <div style={{display:'flex',justifyContent:'space-between',borderTop:'1px solid #d7e0ea',fontSize:18}}><span><b>মোট দিতে হবে</b></span><b>৳{calc.total.toLocaleString()}</b></div>
+    </div>
     <p style={{margin:'0 0 6px'}}><b style={{color:method.color}}>{method.name}</b>-এ
      পেমেন্ট করার ধাপসমূহ:</p>
     {(method.id==='banglaqr'||/qr/i.test(method.name))&&(
@@ -155,12 +179,19 @@ function Inner(){
        {/* eslint-disable-next-line @next/next/no-img-element */}
        <img src={method.qrImage} alt="Bangla QR code" width={220} height={220}
         style={{border:'1px solid #d7e0ea',borderRadius:16,background:'#fff',objectFit:'contain'}}/>
-       <p style={{margin:'6px 0 0',fontWeight:700}}>Bangla QR scan করে পেমেন্ট করুন</p></>)
+       <p style={{margin:'6px 0 0',fontWeight:700}}>Bangla QR scan করে পেমেন্ট করুন</p>
+       <ol style={{textAlign:'left',margin:'8px auto 0',paddingLeft:22,lineHeight:1.7,maxWidth:420}}>
+        <li>আপনার ব্যাংক / মোবাইল ব্যাংকিং app খুলুন, QR Scan-এ যান</li>
+        <li>উপরের QR code-টি scan করুন</li>
+        <li>Amount মিলিয়ে নিন: <b>৳{calc.total.toLocaleString()}</b></li>
+        <li>Reference-এ লিখুন: <b>{order}</b>, নিজের PIN দিয়ে সম্পন্ন করুন</li>
+        <li>পেমেন্ট শেষে TrxID নিচে বসিয়ে Submit করুন</li>
+       </ol></>)
       :(<div className="empty"><b>Bangla QR এখনো সেট করা হয়নি</b><br/>
-        Admin Panel → Payment Options থেকে QR ছবি বসান, অথবা অন্য method বেছে নিন।</div>)}
+        Admin Panel → Payment Options → Bangla QR থেকে QR ছবি বসান, অথবা অন্য method বেছে নিন।</div>)}
      </div>)}
     <ol style={{margin:'0 0 12px',paddingLeft:22,lineHeight:1.7}}>
-     {instructionSteps(method,{amount,orderId:order}).map((step,i)=>(
+     {instructionSteps(method,{amount:calc.total,orderId:order}).map((step,i)=>(
       <li key={i}>{step}</li>))}
     </ol>
     <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>
@@ -168,8 +199,8 @@ function Inner(){
        onClick={()=>navigator.clipboard?.writeText(method.account)}>
        নম্বর Copy: {method.account}</button>}
      <button type="button" className="btn ghost sm"
-       onClick={()=>navigator.clipboard?.writeText(String(amount))}>
-       Amount Copy: ৳{amount.toLocaleString()}</button>
+       onClick={()=>navigator.clipboard?.writeText(String(calc.total))}>
+       Amount Copy: ৳{calc.total.toLocaleString()}</button>
      <button type="button" className="btn ghost sm"
        onClick={()=>navigator.clipboard?.writeText(order)}>
        Reference Copy: {order}</button>
@@ -191,7 +222,7 @@ function Inner(){
     <button type="button" className="btn pay-btn" onClick={pay}
      disabled={busy||!method||!trxCheck.ok||!parsed.ok||!order||(!method.account&&!method.qrImage)} aria-busy={busy}>
      <Icon n="shield" size={18}/>
-     {busy?'জমা হচ্ছে…':`Submit ৳${amount.toLocaleString()}`}</button>
+     {busy?'জমা হচ্ছে…':`Submit ৳${calc.total.toLocaleString()}`}</button>
    </div>
    <p className="pay-terms">Submit করলে পেমেন্ট pending হিসেবে সেভ হবে এবং
     মূল ওয়েবসাইট verify করে জানিয়ে দেবে। Secured by Hasan Pay.

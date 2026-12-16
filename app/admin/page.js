@@ -120,14 +120,14 @@ export default function Admin(){
   const d=new Date(); d.setDate(d.getDate()-(6-i));
   const key=d.toDateString();
   const sum=paid.filter(t=>t.createdAt&&new Date(t.createdAt).toDateString()===key)
-   .reduce((a,t)=>a+t.amount,0);
+   .reduce((a,t)=>a+(t.total||t.amount),0);
   return {day:d.toLocaleDateString('bn-BD',{weekday:'short'}),sum};
  });
  const weekMax=Math.max(1,...week.map(w=>w.sum));
  const customers=Object.values(payments.reduce((acc,t)=>{
   const k=t.customerPhone||t.customerEmail||t.customerName; if(!k)return acc;
   acc[k]=acc[k]||{name:t.customerName||k,phone:t.customerPhone||'',count:0,total:0};
-  acc[k].count++; if(t.status==='verified')acc[k].total+=t.amount; return acc;
+  acc[k].count++; if(t.status==='verified')acc[k].total+=(t.total||t.amount); return acc;
  },{}));
  const filtered=useMemo(()=>payments.filter(t=>
   (status==='all'||t.status===status)&&
@@ -145,7 +145,7 @@ export default function Admin(){
    {rows.length===0&&<div className="empty"><b>এখনো কোনো পেমেন্ট জমা হয়নি</b><br/>Checkout থেকে submit হলে এখানে Pending হিসেবে আসবে।</div>}
    {rows.map(t=>(<div key={t.id} className="tx-card">
      <div className="tx-head">
-      <span><b>৳{t.amount.toLocaleString()}</b> · <span className="method" style={{color:METHOD_COLOR[t.method]}}>{t.method}</span></span>
+      <span><b>৳{(t.total||t.amount).toLocaleString()}</b>{t.fee>0&&<small style={{color:'#5b6b7c'}}> (Amount ৳{t.amount.toLocaleString()} + Fee ৳{t.fee.toLocaleString()})</small>} · <span className="method" style={{color:METHOD_COLOR[t.method]}}>{t.method}</span></span>
       <span className={'badge '+badge(t.status)}>{label(t.status)}</span>
      </div>
      <div className="tx-meta">
@@ -215,7 +215,7 @@ export default function Admin(){
    {tab==='dashboard'&&<>
     <div className="stat-grid">
      <div className="card stat"><div className="ic"><Icon n="wallet"/></div>
-      <span>Verified আয়</span><b>৳{paid.reduce((s,t)=>s+t.amount,0).toLocaleString()}</b>
+      <span>Verified আয়</span><b>৳{paid.reduce((s,t)=>s+(t.total||t.amount),0).toLocaleString()}</b>
       <span className="delta">সফল পেমেন্ট থেকে</span></div>
      <div className="card stat"><div className="ic"><Icon n="check"/></div>
       <span>Verified পেমেন্ট</span><b>{paid.length}</b><span className="delta">মোট {payments.length}টির মধ্যে</span></div>
@@ -280,7 +280,7 @@ export default function Admin(){
     :<div style={{overflowX:'auto'}}><table>
      <thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead>
      <tbody>{payments.map(t=>(<tr key={t.id}><td><code>{t.orderId}</code></td>
-       <td>{t.customerName||'—'}</td><td><b>৳{t.amount.toLocaleString()}</b></td>
+       <td>{t.customerName||'—'}</td><td><b>৳{(t.total||t.amount).toLocaleString()}</b>{t.fee>0&&<><br/><small style={{color:'#5b6b7c'}}>Amount ৳{t.amount.toLocaleString()} + Fee ৳{t.fee.toLocaleString()}</small></>}</td>
        <td><span className={'badge '+(t.status==='verified'?'paid':t.status==='rejected'?'failed':'pending')}>{t.status}</span></td></tr>))}</tbody>
     </table></div>}</div>}
 

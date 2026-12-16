@@ -1,6 +1,6 @@
 'use client';
 import {useMemo,useState} from 'react';
-import {CATEGORIES,categoryLabel,validateOption,initialsOf,isOptionSetup} from '../../lib/options';
+import {CATEGORIES,categoryLabel,validateOption,initialsOf,isOptionSetup,feeLabel} from '../../lib/options';
 import {saveOptionsApi} from './options';
 import {DEFAULT_OPTIONS} from '../../lib/options';
 import {MethodIcon} from './ui';
@@ -22,14 +22,14 @@ function readImage(file,onDone,onErr){
 }
 export default function OptionsManager({options,setOptions}){
  const [query,setQuery]=useState(''); const [cat,setCat]=useState('all');
- const [form,setForm]=useState({id:'',name:'',category:'mobile',color:'#067647',initials:'',account:'',instructions:'',qrImage:'',iconImage:''});
+ const [form,setForm]=useState({id:'',name:'',category:'mobile',color:'#067647',initials:'',account:'',instructions:'',qrImage:'',iconImage:'',feePercent:'',feeFixed:''});
  const [err,setErr]=useState(''); const [msg,setMsg]=useState('');
  const shown=useMemo(()=>options.filter(o=>
   (cat==='all'||o.category===cat)&&
   o.name.toLowerCase().includes(query.toLowerCase())),[options,cat,query]);
  const enabledCount=options.filter(o=>o.enabled).length;
 
- const [saving,setSaving]=useState(false); const [accounts,setAccounts]=useState({});
+ const [saving,setSaving]=useState(false); const [accounts,setAccounts]=useState({}); const [fees,setFees]=useState({});
  async function update(next,note){
   if(saving)return false;
   const prev=options; setOptions(next); setSaving(true); setMsg(''); setErr('');
@@ -59,10 +59,10 @@ export default function OptionsManager({options,setOptions}){
    ?await update(options.map(x=>x.id===form.id?{...x,...v.value,enabled:x.enabled}:x),
      v.value.name+' আপডেট হয়েছে')
    :await update([...options,v.value],v.value.name+' যোগ হয়েছে — checkout-এ দেখাবে');
-  if(ok)setForm({id:'',name:'',category:'mobile',color:'#067647',initials:'',account:'',instructions:'',qrImage:'',iconImage:''});
+  if(ok)setForm({id:'',name:'',category:'mobile',color:'#067647',initials:'',account:'',instructions:'',qrImage:'',iconImage:'',feePercent:'',feeFixed:''});
  }
  function edit(o){
-  setForm({id:o.id,name:o.name,category:o.category,color:o.color,initials:o.initials||'',account:o.account||'',instructions:o.instructions||'',qrImage:o.qrImage||'',iconImage:o.iconImage||''});
+  setForm({id:o.id,name:o.name,category:o.category,color:o.color,initials:o.initials||'',account:o.account||'',instructions:o.instructions||'',qrImage:o.qrImage||'',iconImage:o.iconImage||'',feePercent:o.feePercent||'',feeFixed:o.feeFixed||''});
   setErr(''); window.scrollTo({top:0,behavior:'smooth'});
  }
  function move(o,dir){
@@ -102,6 +102,15 @@ export default function OptionsManager({options,setOptions}){
       <input id="opt-account" value={form.account} maxLength={30}
        onChange={e=>setForm({...form,account:e.target.value})}
        placeholder="যেমন: 017XXXXXXXX"/></div>
+     <div><label htmlFor="opt-fee-percent">Fee % (শতাংশ, যেমন 1.5)</label>
+      <input id="opt-fee-percent" type="number" inputMode="decimal" min="0" max="100" step="0.01"
+       value={form.feePercent} onChange={e=>setForm({...form,feePercent:e.target.value})}
+       placeholder="0"/></div>
+     <div><label htmlFor="opt-fee-fixed">Fixed fee (৳, যেমন 10)</label>
+      <input id="opt-fee-fixed" type="number" inputMode="numeric" min="0" max="100000" step="1"
+       value={form.feeFixed} onChange={e=>setForm({...form,feeFixed:e.target.value})}
+       placeholder="0"/>
+      <small style={{color:'#5b6b7c'}}>Checkout-এ customer দেখবে: Amount + Fee = Total</small></div>
      <div style={{gridColumn:'1/-1'}}><label htmlFor="opt-instructions">
       Payment instructions (প্রতি লাইনে এক ধাপ; খালি রাখলে auto ধাপ দেখাবে।
       {'{number} {amount} {reference} {method}'} লিখলে নিজে নিজে বসবে)</label>
@@ -121,7 +130,7 @@ export default function OptionsManager({options,setOptions}){
        <MethodIcon option={{...form,name:form.name||'Icon'}} size={44}/>
        <button type="button" className="btn ghost sm"
         onClick={()=>setForm({...form,iconImage:''})}>Icon মুছুন</button></span>}</div>
-     <div style={{gridColumn:'1/-1'}}><label htmlFor="opt-qr">
+     {form.id==='banglaqr'&&<div style={{gridColumn:'1/-1'}}><label htmlFor="opt-qr">
       QR image (Bangla QR-এর জন্য — image URL অথবা upload)</label>
       <input id="opt-qr" value={form.qrImage.startsWith('data:')?'':form.qrImage} maxLength={500}
        onChange={e=>setForm({...form,qrImage:e.target.value})}
@@ -135,7 +144,7 @@ export default function OptionsManager({options,setOptions}){
         style={{border:'1px solid #d7e0ea',borderRadius:10,objectFit:'contain',background:'#fff'}}/>
        <button type="button" className="btn ghost sm"
         onClick={()=>setForm({...form,qrImage:'',iconImage:''})}>QR মুছুন</button></span>}
-      <small style={{color:'#5b6b7c'}}>QR বসালে checkout-এ দেখাবে; খালি থাকলে checkout-এ 'QR সেট করা হয়নি' দেখাবে।</small></div>
+      <small style={{color:'#5b6b7c'}}>QR বসালে checkout-এ দেখাবে; খালি থাকলে checkout-এ 'QR সেট করা হয়নি' দেখাবে।</small></div>}
      <div className="opt-preview" aria-hidden="true">
       <span className="pay-badge" style={{background:form.color}}>
        {form.initials||initialsOf(form.name)||'?'}</span>
@@ -146,7 +155,7 @@ export default function OptionsManager({options,setOptions}){
      <button type="submit" className="btn" disabled={saving}>
       {saving?'সেভ হচ্ছে…':form.id?'Save Changes':'Add Option'}</button>
      {form.id&&<button type="button" className="btn ghost"
-      onClick={()=>setForm({id:'',name:'',category:'mobile',color:'#067647',initials:'',account:'',instructions:'',qrImage:'',iconImage:''})}>Cancel</button>}
+      onClick={()=>setForm({id:'',name:'',category:'mobile',color:'#067647',initials:'',account:'',instructions:'',qrImage:'',iconImage:'',feePercent:'',feeFixed:''})}>Cancel</button>}
     </div>
    </form>
    <p style={{color:'#5b6b7c',fontSize:14,marginBottom:0}}>
@@ -164,14 +173,14 @@ export default function OptionsManager({options,setOptions}){
     {CATEGORIES.map(([k,l])=><option key={k} value={k}>{l}</option>)}
    </select>
    <button type="button" className="btn ghost sm"
-    onClick={()=>{if(confirm('Default method তালিকা ফিরিয়ে আনবেন? বসানো নম্বর/QR মুছে যাবে।'))update(DEFAULT_OPTIONS.map(o=>({...o,account:'',instructions:'',qrImage:'',iconImage:''})),'Default options ফিরিয়ে আনা হয়েছে');}}>
+    onClick={()=>{if(confirm('Default method তালিকা ফিরিয়ে আনবেন? বসানো নম্বর/QR মুছে যাবে।'))update(DEFAULT_OPTIONS.map(o=>({...o,account:'',instructions:'',qrImage:'',iconImage:'',feePercent:0,feeFixed:0})),'Default options ফিরিয়ে আনা হয়েছে');}}>
     Reset defaults</button>
   </div>
   <p role="status" style={{color:'#5b6b7c',margin:'0 0 10px'}}>
    {enabledCount}টি চালু · {options.length-enabledCount}টি বন্ধ · {shown.length}টি দেখাচ্ছে</p>
 
   <div className="card"><div style={{overflowX:'auto'}}><table>
-   <thead><tr><th>Option</th><th>নাম্বার / Account</th><th>Status</th><th>Enable / Disable</th><th>Action</th></tr></thead>
+   <thead><tr><th>Option</th><th>নাম্বার / Account + Fee</th><th>Status</th><th>Enable / Disable</th><th>Action</th></tr></thead>
    <tbody>{shown.map(o=>(
     <tr key={o.id}>
      <td><span style={{display:'flex',gap:10,alignItems:'center'}}>
@@ -184,9 +193,39 @@ export default function OptionsManager({options,setOptions}){
         value={accounts[o.id]??o.account??''} maxLength={30}
         onChange={e=>setAccounts(a=>({...a,[o.id]:e.target.value}))}/>
        <button type="button" className="btn sm" disabled={saving}
-        onClick={()=>update(options.map(x=>x.id===o.id?{...x,account:(accounts[o.id]??o.account??'').trim()}:x),
-         o.name+'-এর নাম্বার সেভ হয়েছে')}>{saving?'…':'Save'}</button>
-      </span><small style={{color:'#5b6b7c'}}>{categoryLabel(o.category)}</small></td>
+        onClick={()=>update(options.map(x=>x.id===o.id?{...x,account:(accounts[o.id]??o.account??'').trim(),
+          feePercent:fees[o.id]?.p??o.feePercent??0,feeFixed:fees[o.id]?.f??o.feeFixed??0}:x),
+         o.name+'-এর নাম্বার ও fee সেভ হয়েছে')}>{saving?'…':'Save'}</button>
+      </span>
+      <span style={{display:'flex',gap:6,marginTop:6,minWidth:230}}>
+       <input aria-label={o.name+' fee percent'} type="number" inputMode="decimal" min="0" max="100" step="0.01"
+        placeholder="Fee %" style={{fontSize:16,padding:'10px 12px',minWidth:90}}
+        value={fees[o.id]?.p??o.feePercent??''}
+        onChange={e=>setFees(s=>({...s,[o.id]:{...s[o.id],p:e.target.value}}))}/>
+       <input aria-label={o.name+' fixed fee'} type="number" inputMode="numeric" min="0" max="100000" step="1"
+        placeholder="Fixed ৳" style={{fontSize:16,padding:'10px 12px',minWidth:90}}
+        value={fees[o.id]?.f??o.feeFixed??''}
+        onChange={e=>setFees(s=>({...s,[o.id]:{...s[o.id],f:e.target.value}}))}/>
+      </span>
+      <small style={{color:'#5b6b7c'}}>{categoryLabel(o.category)} · {feeLabel(o)}</small>
+      {o.id==='banglaqr'&&<span style={{display:'flex',gap:8,alignItems:'center',marginTop:8,flexWrap:'wrap'}}>
+       {o.qrImage?(<>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={o.qrImage} alt={o.name+' QR'} width={o.id==='banglaqr'?96:56} height={o.id==='banglaqr'?96:56}
+         style={{border:'1px solid #d7e0ea',borderRadius:10,objectFit:'contain',background:'#fff'}}/>
+        <small style={{color:'#067647',fontWeight:700}}>QR বসানো আছে ✓</small></>)
+       :<small style={{color:'#b42318',fontWeight:700}}>{o.id==='banglaqr'?'Bangla QR এখনো বসানো হয়নি':'QR বসানো হয়নি'}</small>}
+       <label className="btn ghost sm" style={{cursor:'pointer',margin:0}}>
+        {o.id==='banglaqr'?'📷 Bangla QR ছবি Upload করুন':'QR ছবি Upload'}
+        <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only"
+         aria-label={o.name+' QR upload'} disabled={saving}
+         onChange={e=>{const f=e.target.files?.[0]; e.target.value=''; if(!f)return;
+          readImage(f,v=>update(options.map(x=>x.id===o.id?{...x,qrImage:v}:x),
+           o.name+'-এর QR সেভ হয়েছে — checkout-এ দেখাবে'),setErr);}}/>
+       </label>
+       {o.qrImage&&<button type="button" className="btn ghost sm" disabled={saving}
+        onClick={()=>update(options.map(x=>x.id===o.id?{...x,qrImage:''}:x),o.name+'-এর QR মুছে গেছে')}>QR মুছুন</button>}
+      </span>}</td>
      <td><span className={'badge '+(o.enabled?'paid':'failed')}>
       {!isOptionSetup(o)?'আগে setup করুন':o.enabled?'Enabled':'Disabled'}</span></td>
      <td><button type="button" role="switch" aria-checked={o.enabled}

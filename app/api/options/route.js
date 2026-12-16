@@ -28,7 +28,7 @@ export async function PUT(req){
   seen.add(id);
   const builtIn=DEFAULT_OPTIONS.some(d=>d.id===id);
   clean.push({id,name:v.value.name,category:v.value.category,color:v.value.color,
-   initials:v.value.initials,enabled:raw.enabled===true&&isOptionSetup({...v.value,id}),custom:!builtIn,account:v.value.account,instructions:v.value.instructions,qrImage:v.value.qrImage,iconImage:v.value.iconImage});
+   initials:v.value.initials,enabled:raw.enabled===true&&isOptionSetup({...v.value,id}),custom:!builtIn,account:v.value.account,instructions:v.value.instructions,qrImage:v.value.qrImage,iconImage:v.value.iconImage,feePercent:v.value.feePercent,feeFixed:v.value.feeFixed});
  }
  const options=await replaceOptions(clean);
  return json({ok:true,mode:dbMode(),options,
