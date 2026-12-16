@@ -129,25 +129,6 @@ function Inner(){
    {(!parsed.ok||!order)&&<p className="field-error" role="alert">
     Amount ও Order ID ঠিক নেই — মূল ওয়েবসাইটের ফর্ম থেকে আবার আসুন।</p>}
 
-   {(()=>{const qr=options.find(o=>o.id==='banglaqr');
-     return qr?.qrImage?(
-   <div className="pay-banner" style={{flexDirection:'column',textAlign:'center',alignItems:'center'}}>
-    <div>
-     <b>One Tap / Bangla QR Pay</b>
-     <p>নিচের QR scan করে পেমেন্ট করুন — তারপর নিচে TrxID জমা দিন।</p>
-    </div>
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={qr.qrImage} alt="Bangla QR code" width={240} height={240}
-     style={{borderRadius:16,background:'#fff',objectFit:'contain',border:'1px solid #d7e0ea'}}/>
-    <ol style={{textAlign:'left',margin:'4px 0 0',paddingLeft:22,lineHeight:1.7}}>
-     <li>আপনার ব্যাংক / মোবাইল ব্যাংকিং app খুলুন, QR Scan-এ যান</li>
-     <li>উপরের Bangla QR code-টি scan করুন</li>
-     <li>Amount মিলিয়ে নিন: <b>৳{computeFee(amount,qr).total.toLocaleString()}</b>{computeFee(amount,qr).fee>0&&<> (Amount ৳{amount.toLocaleString()} + Fee ৳{computeFee(amount,qr).fee.toLocaleString()})</>}</li>
-     <li>Reference-এ লিখুন: <b>{reference}</b></li>
-     <li>নিজের app-এ নিজের PIN দিয়ে পেমেন্ট সম্পন্ন করুন</li>
-     <li>নিচে Bangla QR বেছে TrxID জমা দিন</li>
-    </ol>
-   </div>):null;})()}
 
    <div className="pay-tabs" role="tablist" aria-label="পেমেন্ট ক্যাটাগরি">
     {checkoutTabs(options).map(({key:k,label,count:n,disabled})=>(

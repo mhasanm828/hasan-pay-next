@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.9.2
+- Bangla QR আর checkout-এর সবার উপরে banner নয় — শুধু Net Banking-এ বাছলে দেখাবে
+
 ## 2.9.1
 - Bangla QR Net Banking tab-এ
 
