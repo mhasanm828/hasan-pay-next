@@ -372,10 +372,11 @@ export default function Admin(){
     <h3 style={{marginTop:0}}>Invoices (জমা হওয়া পেমেন্ট)</h3>
     {payments.length===0?<div className="empty"><b>এখনো কোনো invoice নেই</b><br/>Checkout থেকে পেমেন্ট জমা হলে এখানে আসবে।</div>
     :<div style={{overflowX:'auto'}}><table>
-     <thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead>
+     <thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th><th>Invoice</th></tr></thead>
      <tbody>{payments.map(t=>(<tr key={t.id}><td><code>{t.orderId}</code></td>
        <td>{t.customerName||'—'}</td><td><b>৳{(t.total||t.amount).toLocaleString()}</b>{t.fee>0&&<><br/><small style={{color:'#5b6b7c'}}>Amount ৳{t.amount.toLocaleString()} + Fee ৳{t.fee.toLocaleString()}</small></>}</td>
-       <td><span className={'badge '+(t.status==='verified'?'paid':t.status==='rejected'?'failed':'pending')}>{t.status}</span></td></tr>))}</tbody>
+       <td><span className={'badge '+(t.status==='verified'?'paid':t.status==='rejected'?'failed':'pending')}>{t.status}</span></td>
+       <td><a className="btn ghost sm" href={'/invoice/'+t.id} target="_blank" rel="noopener">Invoice দেখুন</a></td></tr>))}</tbody>
     </table></div>}</div>}
 
    {tab==='gateways'&&<OptionsManager options={payOptions} setOptions={setPayOptions}/>}

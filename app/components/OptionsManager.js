@@ -7,18 +7,33 @@ import {MethodIcon} from './ui';
 
 // Shrink uploaded QR/icon before saving: a 500KB phone photo becomes a
 // small image, so the save request stays fast on mobile internet.
-function readImage(file,onDone,onErr){
- if(file.size>3000000){onErr('ছবি 3MB-এর মধ্যে হতে হবে');return;}
- const url=URL.createObjectURL(file); const img=new Image();
- img.onload=()=>{URL.revokeObjectURL(url);
-  const scale=Math.min(1,512/Math.max(img.width,img.height));
+async function readImage(file,onDone,onErr){
+ if(file.size>5000000){onErr('ছবি 5MB-এর মধ্যে হতে হবে');return;}
+ const done=(w,h,draw)=>{
+  const scale=Math.min(1,720/Math.max(w,h));
   const c=document.createElement('canvas');
-  c.width=Math.max(1,Math.round(img.width*scale));
-  c.height=Math.max(1,Math.round(img.height*scale));
-  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-  onDone(c.toDataURL('image/png'));};
- img.onerror=()=>{URL.revokeObjectURL(url);onErr('ছবিটা পড়া যায়নি');};
- img.src=url;
+  c.width=Math.max(1,Math.round(w*scale)); c.height=Math.max(1,Math.round(h*scale));
+  const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height);
+  draw(ctx,c.width,c.height);
+  onDone(c.toDataURL('image/png'));
+ };
+ try{
+  // SVG (bank QR/logo downloads often are): read directly, no Image().
+  if(file.type==='image/svg+xml'||/\.svg$/i.test(file.name)){
+   const text=await file.text();
+   onDone('data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(text))));
+   return;
+  }
+  let bmp=null;
+  try{ bmp=await createImageBitmap(file); }catch{ bmp=null; }
+  if(bmp){ done(bmp.width,bmp.height,(ctx,w,h)=>ctx.drawImage(bmp,0,0,w,h)); return; }
+  const dataUrl=await new Promise((res,rej)=>{const r=new FileReader();
+   r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file);});
+  const img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=dataUrl;});
+  done(img.naturalWidth||img.width,img.naturalHeight||img.height,
+   (ctx,w,h)=>ctx.drawImage(img,0,0,w,h));
+ }catch{ onErr('ছবিটা পড়া যায়নি — PNG বা JPG ছবি দিয়ে আবার চেষ্টা করুন'); }
 }
 export default function OptionsManager({options,setOptions}){
  const [query,setQuery]=useState(''); const [cat,setCat]=useState('all');

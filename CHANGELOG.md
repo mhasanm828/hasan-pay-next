@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.9
+- Bangla QR/icon upload fix: SVG + createImageBitmap + FileReader fallback (was "ছবিটা পড়া যায়নি")
+
+## 2.7.8
+- Professional invoice page per payment: PAID seal/sticker when verified, print/PDF button
+
 ## 2.7.7
 - Visitor stat: আজকের/মোট/checkout visitor Dashboard-এ
 
