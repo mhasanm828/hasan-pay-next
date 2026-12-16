@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.7.4
+- Merchant logo upload fix: SVG logo (width/height ছাড়া) দিলে "Logo ছবিটা পড়া যায়নি" আসত — এখন SVG সরাসরি নেয়, PNG/JPG/WebP createImageBitmap/FileReader দিয়ে পড়ে, যেকোনো standard ছবি চলবে
+
 ## 2.7.3
 - Merchant settings sync fix: Settings-এ merchant নাম/logo/support বদলালে checkout-এ এখন সঙ্গে সঙ্গে নতুন তথ্যই দেখাবে — আগে পুরনো payment link-এর `&merchant=` snapshot (signup-এর সময়ের নাম) Settings-কে override করে পুরনো নাম দেখাত
 - নতুন payment link / Integration code-এ আর merchant নাম বসে না, শুধু Merchant ID (`mid`) যায়; checkout প্রতিবার Settings থেকে সর্বশেষ নাম/logo পড়ে, তাই পুরনো link দিয়েও নতুন তথ্য দেখায়

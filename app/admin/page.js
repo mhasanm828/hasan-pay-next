@@ -414,18 +414,34 @@ export default function Admin(){
      <img src={site.merchantLogo} alt="Merchant logo preview" width={56} height={56}
       style={{border:'1px solid #d7e0ea',borderRadius:12,objectFit:'contain',background:'#fff'}}/>
      <button type="button" className="btn ghost sm" onClick={()=>setSite({...site,merchantLogo:''})}>Logo মুছুন</button></span>}
-    <input id="set-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"
-     onChange={e=>{const f=e.target.files?.[0]; e.target.value=''; if(!f)return;
+    <input id="set-logo" type="file" accept="image/*,.svg"
+     onChange={async e=>{const f=e.target.files?.[0]; e.target.value=''; if(!f)return;
       if(f.size>3000000){setHookMsg({ok:false,text:'Logo ছবি 3MB-এর মধ্যে হতে হবে'});return;}
-      const url=URL.createObjectURL(f); const img=new Image();
-      img.onload=()=>{URL.revokeObjectURL(url);
-       const sc=Math.min(1,256/Math.max(img.width,img.height));
-       const c=document.createElement('canvas');
-       c.width=Math.max(1,Math.round(img.width*sc)); c.height=Math.max(1,Math.round(img.height*sc));
-       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-       setSite(prev=>({...prev,merchantLogo:c.toDataURL('image/png')}));};
-      img.onerror=()=>{URL.revokeObjectURL(url);setHookMsg({ok:false,text:'Logo ছবিটা পড়া যায়নি'});};
-      img.src=url;}}/>
+      const fail=()=>setHookMsg({ok:false,text:'Logo ছবিটা পড়া যায়নি — PNG বা JPG ছবি দিয়ে আবার চেষ্টা করুন'});
+      try{
+       // SVG: keep as-is (canvas/Image often rejects SVGs without
+       // width/height, which was the "পড়া যায়নি" error).
+       if(f.type==='image/svg+xml'||/\.svg$/i.test(f.name)){
+        const txt=await f.text();
+        const b64=btoa(unescape(encodeURIComponent(txt)));
+        setSite(prev=>({...prev,merchantLogo:'data:image/svg+xml;base64,'+b64}));
+        setHookMsg({ok:true,text:'Logo নেওয়া হয়েছে — নিচে Save চাপুন'}); return;
+       }
+       let bmp=null;
+       try{ bmp=await createImageBitmap(f); }catch{ bmp=null; }
+       const draw=(src,w,h)=>{const sc=Math.min(1,256/Math.max(w,h));
+        const c=document.createElement('canvas');
+        c.width=Math.max(1,Math.round(w*sc)); c.height=Math.max(1,Math.round(h*sc));
+        c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+        setSite(prev=>({...prev,merchantLogo:c.toDataURL('image/png')}));
+        setHookMsg({ok:true,text:'Logo নেওয়া হয়েছে — নিচে Save চাপুন'});};
+       if(bmp){ draw(bmp,bmp.width,bmp.height); bmp.close?.(); return; }
+       const dataUrl=await new Promise((res,rej)=>{const r=new FileReader();
+        r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(f);});
+       const img=new Image();
+       img.onload=()=>draw(img,img.naturalWidth||img.width,img.naturalHeight||img.height);
+       img.onerror=fail; img.src=dataUrl;
+      }catch{ fail(); }}}/>
     <small style={{color:'#5b6b7c'}}>Logo upload করে নিচের Save চাপুন — checkout header-এ merchant logo+নাম দেখাবে, Hasan Pay শুধু নিচে ছোট 'Powered by' থাকবে।</small>
     <label htmlFor="set-phone">সাহায্যের জন্য মোবাইল নম্বর (customer দেখবে)</label>
     <input id="set-phone" value={site.supportPhone} maxLength={20}
