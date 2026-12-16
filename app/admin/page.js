@@ -128,7 +128,7 @@ export default function Admin(){
    fetch('/api/admin/links',{cache:'no-store'}).then(async r=>{
     const d=await r.json(); if(r.ok)setLinks(d.links||[]);}).catch(()=>{});
   })();},[router]);
- const [txMsg,setTxMsg]=useState(null);
+ const [txMsg,setTxMsg]=useState(null); const [confirmDel,setConfirmDel]=useState(null);
  async function markPayment(id,action){
   const next={verify:'verified',reject:'rejected',pending:'pending'}[action];
   setPayments(ps=>ps.map(x=>x.id===id?{...x,status:next}:x)); // dashboard count সঙ্গে সঙ্গে বদলাবে
@@ -143,6 +143,16 @@ export default function Admin(){
    try{const r=await fetch('/api/admin/payments',{cache:'no-store'});
     const d=await r.json(); if(r.ok)setPayments(d.payments||[]);}catch{}}
   setTimeout(()=>setTxMsg(null),4000);
+ }
+ async function deletePayment(id){
+  try{
+   const r=await fetch('/api/admin/payments/'+id,{method:'DELETE'});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(d.message||'Delete করা যায়নি');
+   setPayments(ps=>ps.filter(x=>x.id!==id));
+   setTxMsg({ok:true,text:d.message||'Transaction মুছে গেছে'});
+  }catch(e){setTxMsg({ok:false,text:e.message});}
+  setConfirmDel(null); setTimeout(()=>setTxMsg(null),4000);
  }
  async function logout(){await logoutApi(); router.push('/login'); router.refresh();}
  const [tab,setTabState]=useState('dashboard');
@@ -194,7 +204,7 @@ export default function Admin(){
   return(<div className="card"><h3 style={{marginTop:0}}>{title}</h3>
    <p style={{color:'#5b6b7c',fontSize:14,marginTop:0}}>টাকা পেলে
     <b> ✅ Received</b>, না পেলে <b>❌ Failed</b> চাপুন — এক tap-এই
-    status বদলে যাবে, Dashboard-এর হিসাবও সঙ্গে সঙ্গে update হবে।</p>
+    status বদলে যাবে — ভুল হলে পরে আবার অন্য status চাপলেই বদলে যাবে। Dashboard-এর হিসাবও সঙ্গে সঙ্গে update হবে।</p>
    {rows.length===0&&<div className="empty"><b>এখনো কোনো পেমেন্ট জমা হয়নি</b><br/>Checkout থেকে submit হলে এখানে Pending হিসেবে আসবে।</div>}
    {rows.map(t=>(<div key={t.id} className="tx-card">
      <div className="tx-head">
@@ -214,6 +224,13 @@ export default function Admin(){
       <button type="button" className={'tx-btn wait'+(t.status==='pending'?' on':'')}
        onClick={()=>markPayment(t.id,'pending')}>⏳ Pending</button>
      </div>
+     {confirmDel===t.id
+      ?<div className="tx-del-confirm" role="alert">
+        <span>এই transaction মুছে ফেলবেন? ফেরত আনা যাবে না।</span>
+        <button type="button" className="tx-del-yes" onClick={()=>deletePayment(t.id)}>হ্যাঁ, মুছুন</button>
+        <button type="button" className="tx-del-no" onClick={()=>setConfirmDel(null)}>বাতিল</button>
+       </div>
+      :<button type="button" className="tx-delete" onClick={()=>setConfirmDel(t.id)}>🗑 Delete</button>}
     </div>))}
   </div>);
  }

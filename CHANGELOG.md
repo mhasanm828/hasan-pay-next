@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.2
+- Transaction Delete button (confirm সহ: "হ্যাঁ, মুছুন / বাতিল") — নিজের merchant-এর transaction-ই মুছা যাবে
+- Status Received/Failed/Pending যেকোনো সময় বদলানো যায় (ভুল approve হলে আবার অন্য status চাপলেই হবে)
+
 ## 2.7.0
 - Payment Links database-এ সেভ: list page-এ সব link থাকে, refresh/logout-এ হারায় না, Copy/Open/Delete
 - Payment Option inline edit: row-তেই Edit খুলে নাম/category/নাম্বার/fee/instructions বদলে Save
