@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.9.3
+- Bangla QR ছবি upload করলেই option auto-enable (checkout-এ দেখাবে)
+
 ## 2.9.2
 - Bangla QR আর checkout-এর সবার উপরে banner নয় — শুধু Net Banking-এ বাছলে দেখাবে
 

@@ -247,7 +247,7 @@ export default function OptionsManager({options,setOptions}){
         <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only"
          aria-label={o.name+' QR upload'} disabled={saving}
          onChange={e=>{const f=e.target.files?.[0]; e.target.value=''; if(!f)return;
-          readImage(f,v=>update(options.map(x=>x.id===o.id?{...x,qrImage:v}:x),
+          readImage(f,v=>update(options.map(x=>x.id===o.id?{...x,qrImage:v,enabled:true}:x),
            o.name+'-এর QR সেভ হয়েছে — checkout-এ দেখাবে'),setErr);}}/>
        </label>
        {o.qrImage&&<button type="button" className="btn ghost sm" disabled={saving}
