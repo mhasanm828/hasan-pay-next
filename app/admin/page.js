@@ -1,5 +1,9 @@
 'use client';
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
+import {useRouter} from 'next/navigation';
+import {getSession,endSession} from '../components/auth';
+import OptionsManager from '../components/OptionsManager';
+import {loadOptions} from '../components/options';
 import Link from 'next/link';
 import {Icon,Logo,METHOD_COLOR} from '../components/ui';
 import {parseAmount,isValidHttpsUrl} from '../../lib/payments';
@@ -14,21 +18,27 @@ const DEMO_TX=[
 const MENU=[
  ['dashboard','grid','Dashboard'],['transactions','swap','Transactions'],
  ['links','link','Payment Links'],['invoices','doc','Invoices'],
- ['gateways','plug','Gateways'],['brands','tag','Brands'],
+ ['gateways','plug','Payment Options'],['brands','tag','Brands'],
  ['customers','users','Customers'],['reports','chart','Reports'],
  ['settings','gear','API & Settings'],
 ];
 const TITLES={dashboard:'আজকের পেমেন্টের সারসংক্ষেপ',transactions:'সব লেনদেন এক জায়গায়',
  links:'লিংক বানিয়ে পেমেন্ট নিন',invoices:'ইনভয়েস ও পেমেন্ট ট্র্যাকিং',
- gateways:'পেমেন্ট মেথড চালু/বন্ধ করুন',brands:'একাধিক ব্যবসার আলাদা হিসাব',
+ gateways:'Payment option যোগ, enable বা disable করুন',brands:'একাধিক ব্যবসার আলাদা হিসাব',
  customers:'কাস্টমার তালিকা',reports:'আয়ের রিপোর্ট',settings:'API key ও webhook সেটিংস'};
 
 export default function Admin(){
+ const router=useRouter();
+ const [user,setUser]=useState(null); const [authChecked,setAuthChecked]=useState(false);
+ useEffect(()=>{const s=getSession();
+  if(!s){router.replace('/login?next=/admin');return;}
+  setUser(s); setPayOptions(loadOptions()); setAuthChecked(true);},[router]);
+ function logout(){endSession(); router.push('/login');}
  const [tab,setTab]=useState('dashboard');
  const [links,setLinks]=useState([
   {name:'Marketing Fest Stall',amount:2500,url:'/checkout?amount=2500'},
   {name:'Course Fee',amount:999,url:'/checkout?amount=999'}]);
- const [gw,setGw]=useState({bKash:true,Nagad:true,Rocket:true,Upay:false,SSLCommerz:false,Stripe:false});
+ const [payOptions,setPayOptions]=useState([]);
  const [form,setForm]=useState({name:'',amount:''});
  const [query,setQuery]=useState(''); const [status,setStatus]=useState('all');
  const [copied,setCopied]=useState(''); const [formErr,setFormErr]=useState(''); const [hook,setHook]=useState(''); const [hookMsg,setHookMsg]=useState(null);
@@ -50,6 +60,8 @@ export default function Admin(){
     </tbody></table></div></div>);
  }
 
+ if(!authChecked)return(<main id="main" className="center-page">
+  <p role="status">Login যাচাই হচ্ছে…</p></main>);
  return(<div className="admin-shell">
   <aside className="sidebar">
    <Logo/>
@@ -58,6 +70,11 @@ export default function Admin(){
     <button type="button" key={k} className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>setTab(k)}>
      <Icon n={ic} size={19}/>{l}</button>))}
    <div className="side-foot">
+    {user&&<div className="side-user">
+     <span className="avatar" aria-hidden="true">{(user.name||'M').trim().charAt(0).toUpperCase()}</span>
+     <span><b>{user.name}</b><br/><small>{user.business||user.email}</small></span>
+    </div>}
+    <button type="button" className="side-link" onClick={logout}><Icon n="shield" size={19}/>Log Out</button>
     <Link className="side-link" href="/"><Icon n="grid" size={19}/>Website</Link>
     <Link className="side-link" href="/checkout?amount=2500"><Icon n="card" size={19}/>Checkout Demo</Link>
    </div>
@@ -66,7 +83,9 @@ export default function Admin(){
   <main id="main" className="main">
    <div className="topbar">
     <div><h1>{current[2]}</h1><p>{TITLES[tab]}</p></div>
-    <span className="badge pending">Demo data — আসল লেনদেন নয়</span>
+    <span style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+     {user&&<span className="badge paid">{user.name}</span>}
+     <span className="badge pending">Demo data — আসল লেনদেন নয়</span></span>
    </div>
 
    {tab==='dashboard'&&<>
@@ -79,7 +98,7 @@ export default function Admin(){
      <div className="card stat"><div className="ic"><Icon n="bolt"/></div>
       <span>Pending</span><b>{DEMO_TX.filter(t=>t[5]==='pending').length}</b><span className="delta">যাচাই বাকি</span></div>
      <div className="card stat"><div className="ic"><Icon n="plug"/></div>
-      <span>সক্রিয় গেটওয়ে</span><b>{Object.values(gw).filter(Boolean).length}</b><span className="delta">test mode</span></div>
+      <span>চালু Payment Option</span><b>{payOptions.filter(o=>o.enabled).length}</b><span className="delta">test mode</span></div>
     </div>
     <div className="card" style={{marginBottom:18}}>
      <h3 style={{marginTop:0}}>সাপ্তাহিক আয় <small style={{color:'#5b6b7c'}}>(demo)</small></h3>
@@ -138,16 +157,7 @@ export default function Admin(){
        <td><span className={'badge '+r[3]}>{r[3]}</span></td></tr>))}</tbody>
     </table></div></div>}
 
-   {tab==='gateways'&&<div className="grid">{Object.entries(gw).map(([n,on])=>(
-    <div className="card" key={n}>
-     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-      <h3 className="method" style={{margin:0,color:METHOD_COLOR[n],fontSize:21}}>{n}</h3>
-      <button type="button" role="switch" aria-checked={on} aria-label={n+(on?' বন্ধ করুন':' চালু করুন')} className={'toggle'+(on?' on':'')}
-       onClick={()=>setGw({...gw,[n]:!on})}/>
-     </div>
-     <p style={{color:'#5b6b7c',marginBottom:0}}>
-      {on?'সক্রিয় (test mode) — checkout-এ দেখাচ্ছে':'বন্ধ — merchant API বসালে চালু হবে'}</p>
-    </div>))}</div>}
+   {tab==='gateways'&&<OptionsManager options={payOptions} setOptions={setPayOptions}/>}
 
    {tab==='brands'&&<div className="card">
     <p style={{marginTop:0,color:'#5b6b7c'}}>একই প্যানেল থেকে একাধিক ব্যবসা/সাইটের পেমেন্ট আলাদা রাখুন।</p>

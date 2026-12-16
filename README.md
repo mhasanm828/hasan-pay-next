@@ -13,14 +13,24 @@ Marketing Fest-এর রেজিস্ট্রেশন ও স্টল ব�
 | Route | কী আছে |
 |---|---|
 | `/` | Landing — features, gateways, how it works, Developer API |
-| `/admin` | Dashboard, Transactions (search/filter), Payment Links, Invoices, Gateways, Brands, Customers, Reports, API & Settings (demo data) |
-| `/checkout?amount=2500&order=STALL-001` | Test checkout — method বেছে TrxID যাচাই |
-| `/login` | Demo login (যেকোনো username + ৪+ অক্ষরের password) |
+| `/admin` | Dashboard, Transactions (search/filter), Payment Links, Invoices, Payment Options (add/edit/delete custom, enable/disable — checkout-এ সঙ্গে সঙ্গে প্রতিফলিত, localStorage demo), Brands, Customers, Reports, API & Settings (demo data) |
+| `/checkout?amount=2500&order=STALL-001` | SSLCommerz-ধাঁচের test checkout — merchant/amount, One Tap/QR banner (demo), Card/Mobile/Net/More tab, method grid, TrxID যাচাই। কার্ড নম্বর/PIN/OTP কখনো চাওয়া হয় না |
+| `/signup` | Merchant sign-up (নাম, ব্যবসা, email, মোবাইল, password strength) — demo auth |
+| `/login` | Merchant login (remember me, show/hide password, demo account) — `/admin` login ছাড়া খোলে না |
 | `POST /api/payments` | Test TrxID verification API |
 | `GET /api/payments` | Health/mode check |
 
 Test TrxID: `DEMO1234` অথবা `TEST` দিয়ে শুরু যেকোনো 8–16 অক্ষরের কোড।
 একই TrxID দ্বিতীয়বার ব্যবহার করলে `409 duplicate_trxid` আসবে।
+
+## Auth (demo / test mode)
+
+- Sign-up account শুধু **এই ব্রাউজারের localStorage**-এ থাকে; password plain text-এ
+  নয়, salted SHA-256 hash আকারে। অন্য ডিভাইসে সেই account কাজ করবে না।
+- Login-এ **Demo account** বাটনও আছে — এক ক্লিকে ড্যাশবোর্ড দেখা যায়।
+- Forgot password test mode-এ email পাঠায় না (placeholder, পেজেই লেখা আছে)।
+- Production-এর আগে অবশ্যই server-side auth + database (bcrypt/argon2,
+  httpOnly session cookie, email verification/reset) বসাতে হবে।
 
 ## Run locally
 

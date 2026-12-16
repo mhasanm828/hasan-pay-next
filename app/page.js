@@ -22,7 +22,7 @@ export default function Home(){
    <nav className="nav" aria-label="প্রধান নেভিগেশন">
     <a href="#features">Features</a><a href="#how">কীভাবে কাজ করে</a><a href="#api">Developer API</a>
     <Link href="/login">Login</Link>
-    <Link className="btn sm" href="/admin">Admin Panel →</Link>
+    <Link className="btn sm" href="/signup">Sign Up</Link>
    </nav>
   </div></header>
 
@@ -32,7 +32,7 @@ export default function Home(){
     <h1>সব পেমেন্ট,<br/><span className="hl">এক ড্যাশবোর্ডে</span></h1>
     <p className="lead">bKash, Nagad, Rocket আর Upay — পেমেন্ট লিংক, ইনভয়েস, ট্রানজেকশন আর webhook automation, সব আপনার নিজের সার্ভারে।</p>
     <div className="hero-cta">
-     <Link className="btn gold" href="/admin">ড্যাশবোর্ড দেখুন</Link>
+     <Link className="btn gold" href="/signup">ফ্রি Account খুলুন</Link>
      <Link className="btn ghost" href="/checkout?amount=2500">Checkout টেস্ট করুন</Link>
     </div>
     <p className="hero-note">Marketing Fest-এর রেজিস্ট্রেশন ও স্টল বুকিং পেমেন্টের জন্য তৈরি হচ্ছে।</p>
@@ -113,7 +113,7 @@ Content-Type: application/json
    <div className="cta">
     <h2>Marketing Fest-এর পেমেন্ট, এবার অটোমেটেড</h2>
     <p>রেজিস্ট্রেশন আর স্টল বুকিংয়ের টাকা যাচাই এখন ম্যানুয়াল — এই সিস্টেম চালু হলে TrxID মিললেই অটো-কনফার্ম। বর্তমানে test mode-এ যাচাই চলছে।</p>
-    <Link className="btn gold" href="/admin">Admin Panel খুলুন</Link>
+    <Link className="btn gold" href="/signup">Merchant Sign Up</Link>
    </div>
   </div></section>
 
@@ -121,7 +121,7 @@ Content-Type: application/json
    <div className="footer-grid">
     <div><Logo/><p style={{maxWidth:300}}>বাংলাদেশের মোবাইল ব্যাংকিংয়ের জন্য self-hosted payment automation — test mode prototype।</p></div>
     <div><h4>Product</h4><a href="#features">Features</a><a href="#how">How it works</a><Link href="/checkout">Checkout Demo</Link></div>
-    <div><h4>Panel</h4><Link href="/admin">Admin Panel</Link><Link href="/login">Login</Link><a href="#api">Developer API</a></div>
+    <div><h4>Panel</h4><Link href="/admin">Admin Panel</Link><Link href="/login">Login</Link><Link href="/signup">Sign Up</Link><a href="#api">Developer API</a></div>
     <div><h4>Projects</h4><a href="https://www.nubd.site">NU BD</a><a href="https://marketing-fest.bmcollege.site">Marketing Fest</a><a href="https://bmcollege.site">BM College</a></div>
    </div>
    <div className="footer-bottom">

@@ -9,7 +9,7 @@ test('validatePayment happy + errors',()=>{
   {ok:true,amount:500,method:'bKash',trxid:'TEST1234',orderId:'ORD-1'});
  assert.equal(validatePayment(null).code,'invalid_body');
  assert.equal(validatePayment({amount:0,method:'bKash',trxid:'TEST1234'}).code,'invalid_amount');
- assert.equal(validatePayment({amount:5,method:'Card',trxid:'TEST1234'}).code,'invalid_method');
+ assert.equal(validatePayment({amount:5,method:'<script>',trxid:'TEST1234'}).code,'invalid_method');
  assert.equal(validatePayment({amount:5,method:'Nagad',trxid:'x'}).code,'invalid_trxid');});
 test('order id sanitised, https urls only',()=>{assert.equal(parseOrderId('<script>'),'DEMO-ORDER');
  assert.equal(parseOrderId('STALL-001'),'STALL-001');assert.equal(isValidHttpsUrl('https://x.com/hook'),true);
