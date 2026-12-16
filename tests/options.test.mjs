@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import {DEFAULT_OPTIONS,validateOption,mergeOptions,initialsOf} from '../lib/options.js';
 test('defaults cover categories, some disabled',()=>{
- for(const c of ['card','mobile','net','more'])
+ for(const c of ['mobile','net','bank'])
   assert.ok(DEFAULT_OPTIONS.some(o=>o.category===c),c);
  assert.ok(DEFAULT_OPTIONS.every(o=>!o.enabled));
  assert.ok(DEFAULT_OPTIONS.some(o=>!o.enabled));});
@@ -66,11 +66,11 @@ test('short reference: last name part + full registration, no space', async () =
   assert.equal(shortReference('','21223052045'),'21223052045');
   assert.equal(shortReference('Hasan',''),'Hasan');
 });
-test('net banking: NexusPay/banks normalise to net tab', async () => {
+test('NexusPay/CellFin net, banks bank tab', async () => {
   const {normalizeOptionCategory,DEFAULT_OPTIONS} = await import('../lib/options.js');
   assert.equal(DEFAULT_OPTIONS.find(o=>o.id==='nexuspay').category,'net');
   assert.equal(normalizeOptionCategory({id:'nexuspay',name:'NexusPay',category:'mobile'}).category,'net');
-  assert.equal(normalizeOptionCategory({id:'custom-x',name:'Sonali Bank',category:'mobile'}).category,'net');
+  assert.equal(normalizeOptionCategory({id:'custom-x',name:'Sonali Bank',category:'mobile'}).category,'bank');
   assert.equal(normalizeOptionCategory({id:'bkash',name:'bKash',category:'mobile'}).category,'mobile');
 });
 test('login check does not flash: cached user + background load', async () => {
@@ -93,11 +93,11 @@ test('checkout shows all tabs, empty disabled, copy rows inside steps', async ()
   const {checkoutTabs} = await import('../lib/options.js');
   const mobileOnly=[{id:'bkash',category:'mobile'},{id:'nagad',category:'mobile'}];
   const tabs=checkoutTabs(mobileOnly);
-  assert.deepEqual(tabs.map(t=>t.key),['mobile','net','card','more']);
-  assert.deepEqual(tabs.map(t=>t.disabled),[false,true,true,true]);
-  assert.deepEqual(checkoutTabs([]).map(t=>t.disabled),[true,true,true,true]);
+  assert.deepEqual(tabs.map(t=>t.key),['mobile','net','bank']);
+  assert.deepEqual(tabs.map(t=>t.disabled),[false,true,true]);
+  assert.deepEqual(checkoutTabs([]).map(t=>t.disabled),[true,true,true]);
   const mixed=[...mobileOnly,{id:'nexuspay',category:'net'}];
-  assert.deepEqual(checkoutTabs(mixed).map(t=>t.disabled),[false,false,true,true]);
+  assert.deepEqual(checkoutTabs(mixed).map(t=>t.disabled),[false,false,true]);
   const {readFile} = await import('node:fs/promises');
   const page = await readFile(new URL('../app/checkout/page.js', import.meta.url), 'utf8');
   assert.match(page,/checkoutTabs\(options\)/);
@@ -118,7 +118,7 @@ test('payment links saved in DB, inline edit, login loop fix, CellFin category a
   assert.match(auth,/mePromise=null/); assert.match(auth,/hp-user/);
   assert.match(om,/inline\?\.id===o\.id/);
   const {normalizeOptionCategory} = await import('../lib/options.js');
-  assert.equal(normalizeOptionCategory({id:'cellfin',name:'CellFin',category:'net'}).category,'net'); // Hasan: CellFin Net Banking-এ রাখলে সেখানেই
+  assert.equal(normalizeOptionCategory({id:'cellfin',name:'CellFin',category:'mobile'}).category,'net'); // Hasan: CellFin Net Banking-এ
   const {validateLinkInput,checkoutPath} = await import('../lib/links.js');
   assert.equal(validateLinkInput({name:'Stall',amount:2500}).ok,true);
   assert.equal(validateLinkInput({name:'x',amount:0}).ok,false);
