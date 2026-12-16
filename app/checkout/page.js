@@ -171,9 +171,9 @@ function Inner(){
      পেমেন্ট করার ধাপসমূহ:</p>
     {(method.id==='banglaqr'||/qr/i.test(method.name))&&(
      <div style={{textAlign:'center',margin:'4px 0 12px'}}>
-      {method.qrImage?(<>
+      {(method.qrImage||options.find(o=>o.qrImage)?.qrImage)?(<>
        {/* eslint-disable-next-line @next/next/no-img-element */}
-       <img src={method.qrImage} alt="Bangla QR code" width={220} height={220}
+       <img src={method.qrImage||options.find(o=>o.qrImage)?.qrImage} alt="Bangla QR code" width={220} height={220}
         style={{border:'1px solid #d7e0ea',borderRadius:16,background:'#fff',objectFit:'contain'}}/>
        <p style={{margin:'6px 0 0',fontWeight:700}}>Bangla QR scan করে পেমেন্ট করুন</p>
        <ol style={{textAlign:'left',margin:'8px auto 0',paddingLeft:22,lineHeight:1.7,maxWidth:420}}>

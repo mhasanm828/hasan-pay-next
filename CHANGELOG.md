@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.9.4
+- Bangla QR বাছলে QR ছবি অবশ্যই দেখাবে (fallback সহ)
+
 ## 2.9.3
 - Bangla QR ছবি upload করলেই option auto-enable (checkout-এ দেখাবে)
 
