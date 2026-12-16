@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.9.1
+- Bangla QR Net Banking tab-এ
+
 ## 2.9.0
 - Card/More tab বাদ — ৩ tab: Mobile Banking, Net Banking (CellFin/NexusPay), Bank; নতুন ব্যাংক NRBC, Dhaka Bank, Islami Bank; Bangla QR Bank-এ
 
