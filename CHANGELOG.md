@@ -1,4 +1,13 @@
 # Changelog
+## 2.5.0 — Merchant ID + per-account data (global bug fix)
+- প্রতিটা account-এর নিজস্ব public Merchant ID (`HP-XXXXXXXXXX`) — Admin → Integration tab-এ বড় করে দেখায়, copy বাটনসহ; এই ID Fest site-এ বসবে (`NEXT_PUBLIC_HASAN_PAY_MERCHANT_ID` env)
+- Payment options, settings, payments এখন per-account: এক merchant অন্যের option/settings/transaction দেখতে বা বদলাতে পারবে না (আগে সব global ছিল)
+- Checkout link-এ `?mid=HP-...` বাধ্যতামূলক — mid ছাড়া checkout স্পষ্ট error দেখায়; শুধু ওই merchant-এর option/fee/settings আসে, payment ওই merchant-এর নামেই সেভ হয়
+- Secret API key (`hp_live_...`): Integration tab থেকে generate/regenerate, একবারই দেখায়, database-এ শুধু SHA-256 hash থাকে
+- নতুন signup-এ নিজস্ব default option (সব disabled) + settings auto-seed হয়
+- Migration automatic: পুরনো global option/settings/payment সবচেয়ে পুরনো account-এর (মূল মালিকের) নামে চলে যায় — কিছু হারায় না
+## 2.4.1 — Logo click fix
+- Logo/Hasan Pay নামে click করলে আর logout/home নয়: login থাকলে Dashboard, না থাকলে Home; logout শুধু Log Out button-এ
 ## 2.4.0 — Compact mobile-first
 - Phone-এ সব compact: ছোট font/padding/card, checkout method grid 3 column, admin stat 2 column, এক screen-এ বেশি তথ্য
 ## 2.3.0 — Method fee + QR upload

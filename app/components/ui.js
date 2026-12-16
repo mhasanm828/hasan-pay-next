@@ -16,20 +16,10 @@ const P={
  wallet:'M3 7a2 2 0 012-2h13a1 1 0 011 1v2 M3 7v11a2 2 0 002 2h15a1 1 0 001-1v-8a1 1 0 00-1-1H5a2 2 0 01-2-2z M16.5 14.5h.01',
 };
 export function Icon({n,size=22}){return(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]||P.card}/></svg>)}
-export function Logo({dark=false}){return(<Link href="/" className="logo" style={dark?{color:'#07182e'}:undefined}><span className="logo-mark"><Icon n="wallet" size={21}/></span><span>Hasan<em>Pay</em></span></Link>)}
 export const GATEWAYS=[['bKash','#e2136e'],['Nagad','#f6921e'],['Rocket','#8c3494'],['Upay','#d9a400'],['SSLCommerz','#1b4f9c'],['Stripe','#635bff']];
 export const METHOD_COLOR={bKash:'#e2136e',Nagad:'#e07b12',Rocket:'#8c3494',Upay:'#b8860b',SSLCommerz:'#1b4f9c',Stripe:'#635bff'};
-// Brand icon: admin-uploaded icon if set, else bundled real brand logo.
-// Real brand logos bundled in public/icons (official/Wikimedia sources).
 const BUILTIN_ICONS={visa:'svg',mastercard:'svg',amex:'svg',bkash:'svg','bkash-merchant':'svg',nagad:'svg',rocket:'svg',upay:'svg',cellfin:'svg',mcash:'svg',tap:'svg',okwallet:'svg',pocket:'svg',pathaopay:'svg',nexuspay:'svg',brac:'svg',city:'svg',ebl:'svg',dbbl:'svg',banglaqr:'svg',gpay:'svg',applepay:'svg',paypal:'svg',sslcommerz:'svg',stripe:'svg'};
 export function MethodIcon({option,size=44}){
  const src=option?.iconImage||(BUILTIN_ICONS[option?.id]?'/icons/'+option.id+'.'+BUILTIN_ICONS[option.id]:'');
- if(src)return(
-  // eslint-disable-next-line @next/next/no-img-element
-  <img src={src} alt={option.name+' icon'} width={size} height={size}
-   style={{borderRadius:12,objectFit:'contain',background:'#fff',
-    border:'1px solid #e3eaf2',padding:4,boxSizing:'border-box'}}/>);
- return(<span className="pay-badge" aria-hidden="true"
-  style={{background:option?.color||'#067647',width:size,height:size,
-   fontSize:size>40?17:13}}>{option?.initials||option?.name?.[0]||'?'}</span>);
-}
+ if(src)return(<img src={src} alt={option.name+' icon'} width={size} height={size} style={{borderRadius:12,objectFit:'contain',background:'#fff',border:'1px solid #e3eaf2',padding:4,boxSizing:'border-box'}}/>);
+ return(<span className="pay-badge" aria-hidden="true" style={{background:option?.color||'#067647',width:size,height:size,fontSize:size>40?17:13}}>{option?.initials||option?.name?.[0]||'?'}</span>);}

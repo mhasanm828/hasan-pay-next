@@ -1,4 +1,4 @@
-import {findPaymentById,findPaymentByOrder,dbMode} from '../../../../lib/server/store';
+import {findPaymentById,findPaymentByOrder,findUserByMerchantId,dbMode} from '../../../../lib/server/store';
 import {json,databaseSetupResponse,databaseErrorResponse} from '../../../../lib/server/auth';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 // Main website polls this to confirm a registration after verifying.
@@ -11,7 +11,14 @@ export async function GET(req){
  const orderId=u.searchParams.get('orderId');
  if(!paymentId&&!orderId)
   return json({ok:false,code:'missing_param',message:'orderId অথবা paymentId দিন'},422);
- const p=paymentId?await findPaymentById(paymentId):await findPaymentByOrder(orderId);
+ const mid=u.searchParams.get('mid')||u.searchParams.get('merchantId')||'';
+ let userId;
+ if(mid){
+  const merchant=await findUserByMerchantId(mid);
+  if(!merchant)return json({ok:false,code:'merchant_not_found',message:'এই Merchant ID-তে কোনো account পাওয়া যায়নি'},404);
+  userId=merchant.id;
+ }
+ const p=paymentId?await findPaymentById(paymentId,userId):await findPaymentByOrder(orderId,userId);
  if(!p)return json({ok:false,code:'not_found',status:'not_found',message:'পেমেন্ট পাওয়া যায়নি'},404);
  return json({ok:true,mode:dbMode(),status:p.status,payment:{
   id:p.id,orderId:p.orderId,amount:p.amount,method:p.method,trxid:p.trxid,

@@ -5,7 +5,8 @@ import {fetchMe,logoutApi} from '../components/auth';
 import OptionsManager from '../components/OptionsManager';
 import {fetchOptions} from '../components/options';
 import Link from 'next/link';
-import {Icon,Logo,METHOD_COLOR} from '../components/ui';
+import {Icon,METHOD_COLOR} from '../components/ui';
+import {Logo} from '../components/Logo';
 import {parseAmount,isValidHttpsUrl} from '../../lib/payments';
 
 const MENU=[
@@ -21,11 +22,25 @@ const TITLES={dashboard:'আজকের পেমেন্টের সার�
  customers:'কাস্টমার তালিকা',reports:'আয়ের রিপোর্ট',integration:'অন্য ওয়েবসাইটে Hasan Pay যোগ করুন — copy-paste code',settings:'Merchant, support ও return URL সেটিংস'};
 
 
-function Integration({gen,setGen}){
+function Integration({gen,setGen,user}){
  const [copied,setCopied]=useState('');
+ const [apiKey,setApiKey]=useState(''); const [keyBusy,setKeyBusy]=useState(false);
+ const [keyMsg,setKeyMsg]=useState(null); const [hasKey,setHasKey]=useState(!!user?.hasApiKey);
+ const merchantId=user?.merchantId||'';
+ async function genKey(){
+  setKeyBusy(true); setKeyMsg(null);
+  try{
+   const r=await fetch('/api/merchant/key',{method:'POST'});
+   const d=await r.json().catch(()=>({}));
+   if(r.ok&&d.apiKey){setApiKey(d.apiKey); setHasKey(true);
+    setKeyMsg({ok:true,text:d.message});}
+   else setKeyMsg({ok:false,text:d.message||'API key তৈরি হয়নি'});
+  }catch{setKeyMsg({ok:false,text:'সার্ভারে সংযোগ হয়নি'});}
+  setKeyBusy(false);
+ }
  const origin=typeof window!=='undefined'?window.location.origin:'https://hasan-pay-next.vercel.app';
  const qs=new URLSearchParams({amount:gen.amount||'0',orderId:gen.orderId||'ORDER-1',
-  merchant:gen.merchant||'My Shop',returnUrl:gen.returnUrl||'',cancelUrl:gen.cancelUrl||''}).toString();
+  mid:merchantId,merchant:gen.merchant||'My Shop',returnUrl:gen.returnUrl||'',cancelUrl:gen.cancelUrl||''}).toString();
  const link=origin+'/checkout?'+qs;
  const html='<a href="'+link+'" style="display:inline-block;background:#0a9d58;color:#fff;padding:14px 28px;border-radius:12px;font-weight:700;text-decoration:none">💳 এখনই পেমেন্ট করুন — ৳'+(gen.amount||'0')+'</a>';
  const js='// Form submit-এর পর customer-কে Hasan Pay checkout-এ পাঠান\n'
@@ -40,7 +55,30 @@ function Integration({gen,setGen}){
  const F=({k,label,ph})=> (<><label htmlFor={'gen-'+k}>{label}</label>
   <input id={'gen-'+k} value={gen[k]} placeholder={ph}
    onChange={e=>setGen({...gen,[k]:e.target.value})}/></>);
- return(<div className="grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',alignItems:'start'}}>
+ return(<>
+  <div className="card" style={{marginBottom:16}}>
+   <h3 style={{marginTop:0}}>আপনার Merchant ID</h3>
+   <p style={{color:'#5b6b7c',marginTop:0}}>এই ID Fest site-এ বসবে — checkout link-এ
+    <code> ?mid=</code> হিসেবে গেলেই customer শুধু আপনার পেমেন্ট option দেখবে।
+    Fest site-এর Vercel env-এ বসান: <code>NEXT_PUBLIC_HASAN_PAY_MERCHANT_ID</code></p>
+   <p style={{fontSize:30,fontWeight:800,letterSpacing:1,margin:'8px 0'}}><code>{merchantId||'—'}</code></p>
+   <span style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+    <button type="button" className="btn" onClick={()=>copy(merchantId,'mid')}>{copied==='mid'?'Copied ✓':'Merchant ID Copy করুন'}</button>
+    <button type="button" className="btn ghost" onClick={()=>copy('NEXT_PUBLIC_HASAN_PAY_MERCHANT_ID='+merchantId,'env')}>{copied==='env'?'Copied ✓':'Vercel env লাইন Copy করুন'}</button>
+   </span>
+   <hr style={{border:'none',borderTop:'1px solid #e3eaf2',margin:'18px 0'}}/>
+   <h3 style={{marginTop:0}}>Secret API Key</h3>
+   <p style={{color:'#5b6b7c',marginTop:0}}>Server-to-server integration-এর জন্য।
+    Key একবারই দেখাবে — তৈরি হলেই copy করে নিরাপদ জায়গায় রাখুন।
+    Regenerate করলে পুরনো key সঙ্গে সঙ্গে বাতিল হয়ে যাবে।</p>
+   {apiKey&&<><code className="code-block">{apiKey}</code>
+    <button type="button" className="btn" onClick={()=>copy(apiKey,'key')}>{copied==='key'?'Copied ✓':'API Key Copy করুন'}</button></>}
+   {keyMsg&&<p className={keyMsg.ok?'field-ok':'field-error'} role={keyMsg.ok?'status':'alert'}>{keyMsg.text}</p>}
+   <p style={{marginBottom:0}}>
+    <button type="button" className="btn ghost" onClick={genKey} disabled={keyBusy} aria-busy={keyBusy}>
+     {keyBusy?'তৈরি হচ্ছে…':hasKey?'API Key Regenerate করুন':'API Key Generate করুন'}</button></p>
+  </div>
+  <div className="grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',alignItems:'start'}}>
   <div className="card"><h3 style={{marginTop:0}}>১) তথ্য বসান</h3>
    <p style={{color:'#5b6b7c',marginTop:0}}>নিচের ঘরগুলো বদলালেই ডান পাশের link/code নিজে নিজে তৈরি হয়ে যাবে।</p>
    <F k="amount" label="Amount — কত টাকা নেবেন (৳)" ph="999"/>
@@ -66,7 +104,8 @@ function Integration({gen,setGen}){
     <button type="button" className="btn" onClick={()=>copy(js,'js')}>{copied==='js'?'Copied ✓':'Code Copy করুন'}</button>
    </div>
   </div>
- </div>);
+  </div>
+ </>);
 }
 
 export default function Admin(){
@@ -258,7 +297,7 @@ export default function Admin(){
       if(form.name.trim().length<2){setFormErr('লিংকের নাম কমপক্ষে ২ অক্ষর হতে হবে');return;}
       if(!a.ok){setFormErr(a.error);return;}
       setFormErr('');
-      setLinks([{name:form.name.trim(),amount:a.value,url:'/checkout?amount='+a.value+'&orderId=LINK-'+Date.now()+'&merchant='+encodeURIComponent(user?.business||'Hasan Pay')},...links]);
+      setLinks([{name:form.name.trim(),amount:a.value,url:'/checkout?amount='+a.value+'&orderId=LINK-'+Date.now()+'&mid='+(user?.merchantId||'')+'&merchant='+encodeURIComponent(user?.business||'Hasan Pay')},...links]);
       setForm({name:'',amount:''});}}>Link তৈরি করুন</button>
     </div>
     <div className="card"><h3 style={{marginTop:0}}>আমার লিংকসমূহ</h3>
@@ -311,7 +350,7 @@ export default function Admin(){
       <span style={{width:90,color:'#5b6b7c'}}>৳{w.sum.toLocaleString()}</span></div>))}
    </div>}
 
-   {tab==='integration'&&<Integration gen={gen} setGen={setGen}/>}
+   {tab==='integration'&&<Integration gen={gen} setGen={setGen} user={user}/>}
 
    {tab==='settings'&&<div className="card" style={{maxWidth:640}}>
     <h3 style={{marginTop:0}}>সাইটের সেটিংস</h3>

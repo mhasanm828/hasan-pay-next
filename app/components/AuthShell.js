@@ -1,7 +1,8 @@
 'use client';
 import {useState} from 'react';
 import Link from 'next/link';
-import {Icon,Logo} from './ui';
+import {Icon} from './ui';
+import {Logo} from './Logo';
 
 export function AuthShell({title,sub,children,footer}){
  return(<main id="main" className="center-page">

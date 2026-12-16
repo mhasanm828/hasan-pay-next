@@ -14,8 +14,9 @@ export async function PATCH(req,{params}){
  const next={verify:'verified',reject:'rejected',pending:'pending'}[data.action];
  if(!next)return json({ok:false,code:'invalid_action',message:'action হবে verify / reject / pending'},422);
  const {id}=await params;
- if(!await findPaymentById(id))return json({ok:false,code:'not_found',message:'পেমেন্ট পাওয়া যায়নি'},404);
- const payment=await setPaymentStatus(id,next,user.email,String(data.note||'').slice(0,200));
+ if(!await findPaymentById(id,user.id)) // own payments only
+  return json({ok:false,code:'not_found',message:'পেমেন্ট পাওয়া যায়নি'},404);
+ const payment=await setPaymentStatus(id,next,user.email,String(data.note||'').slice(0,200),user.id);
  await sendWebhook('payment.'+next,payment);
  return json({ok:true,mode:dbMode(),payment,
   message:next==='verified'?'Verified হিসেবে চিহ্নিত হয়েছে':next==='rejected'?'Rejected হিসেবে চিহ্নিত হয়েছে':'Pending করা হয়েছে'});

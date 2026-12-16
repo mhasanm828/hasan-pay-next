@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import {Icon,Logo,GATEWAYS,METHOD_COLOR} from './components/ui';
+import {Icon,GATEWAYS,METHOD_COLOR} from './components/ui';
+import {Logo} from './components/Logo';
 
 const FEATS=[
  ['plug','Plugin Gateways','প্রতিটা পেমেন্ট মেথড আলাদা মডিউল — নতুন গেটওয়ে যোগ বা বন্ধ করা এক ক্লিকে।'],

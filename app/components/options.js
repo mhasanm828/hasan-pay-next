@@ -3,14 +3,19 @@
 // enable/disable/add applies to every customer's checkout. If the
 // database is not set up, this returns the setup error — no defaults
 // are shown as if they were real.
-export async function fetchOptions(){
+// mid = merchant id (HP-...) from the checkout link: only that
+// merchant's options come back. Without mid, a logged-in admin gets
+// their own options; logged out it errors with 'Merchant ID লাগবে'.
+export async function fetchOptions(mid){
  try{
-  const r=await fetch('/api/options',{cache:'no-store'});
+  const r=await fetch('/api/options'+(mid?'?mid='+encodeURIComponent(mid):''),
+   {cache:'no-store'});
   const d=await r.json().catch(()=>({}));
-  if(r.ok&&Array.isArray(d.options))return {options:d.options,mode:d.mode,error:''};
-  return {options:[],mode:d.mode||'setup-required',
+  if(r.ok&&Array.isArray(d.options))
+   return {options:d.options,mode:d.mode,merchant:d.merchant||null,error:''};
+  return {options:[],mode:d.mode||'setup-required',merchant:null,
    error:d.message||'Payment options লোড হয়নি'};
- }catch{return {options:[],mode:'setup-required',error:'সার্ভারে সংযোগ হয়নি'};}
+ }catch{return {options:[],mode:'setup-required',merchant:null,error:'সার্ভারে সংযোগ হয়নি'};}
 }
 export async function saveOptionsApi(options){
  // Hard timeout: never sit on "সেভ হচ্ছে…" forever. On timeout the admin

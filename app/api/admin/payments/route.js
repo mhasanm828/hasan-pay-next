@@ -6,6 +6,6 @@ export async function GET(req){
  try{
   const user=await currentUser(req);
   if(!user)return json({ok:false,code:'unauthorized',message:'আগে login করুন'},401);
-  return json({ok:true,mode:dbMode(),payments:await listPayments(100)});
+  return json({ok:true,mode:dbMode(),payments:await listPayments(user.id,100)});
  }catch(e){return databaseErrorResponse(e);}
 }

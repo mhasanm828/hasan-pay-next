@@ -1,14 +1,21 @@
 import {getOptions,replaceOptions,dbMode} from '../../../lib/server/store';
-import {currentUser,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../lib/server/auth';
+import {currentUser,merchantForRequest,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../lib/server/auth';
 import {validateOption,DEFAULT_OPTIONS,isOptionSetup} from '../../../lib/options';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
-// Public read: checkout (any device/customer) sees exactly these options.
-export async function GET(){
+// Public read, per merchant: checkout passes ?mid=HP-... and sees ONLY
+// that merchant's options. No mid + logged in = own options; no mid and
+// not logged in = 422 (options are never global).
+export async function GET(req){
  const setup=databaseSetupResponse(); if(setup)return setup;
- try{return json({ok:true,mode:dbMode(),options:await getOptions()});}
- catch(e){return databaseErrorResponse(e);}
+ try{
+  const m=await merchantForRequest(req);
+  if(!m.ok)return json({ok:false,code:m.code,message:m.message},m.status);
+  return json({ok:true,mode:dbMode(),merchantId:m.merchantId,
+   merchant:{merchantId:m.merchantId,business:m.business},
+   options:await getOptions(m.userId)});
+ }catch(e){return databaseErrorResponse(e);}
 }
-// Authenticated write: enable/disable/add/edit/delete applies to everyone.
+// Authenticated write: scoped to the logged-in merchant only.
 export async function PUT(req){
  const setup=databaseSetupResponse(); if(setup)return setup;
  try{
@@ -30,8 +37,8 @@ export async function PUT(req){
   clean.push({id,name:v.value.name,category:v.value.category,color:v.value.color,
    initials:v.value.initials,enabled:raw.enabled===true&&isOptionSetup({...v.value,id}),custom:!builtIn,account:v.value.account,instructions:v.value.instructions,qrImage:v.value.qrImage,iconImage:v.value.iconImage,feePercent:v.value.feePercent,feeFixed:v.value.feeFixed});
  }
- const options=await replaceOptions(clean);
+ const options=await replaceOptions(user.id,clean);
  return json({ok:true,mode:dbMode(),options,
-  message:'সেভ হয়েছে — সব checkout-এ এখনই কার্যকর'});
+  message:'সেভ হয়েছে — আপনার checkout-এ এখনই কার্যকর'});
  }catch(e){return databaseErrorResponse(e);}
 }

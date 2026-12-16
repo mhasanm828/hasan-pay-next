@@ -2,11 +2,11 @@
 import {useEffect,useMemo,useState,Suspense} from 'react';
 import {useSearchParams} from 'next/navigation';
 import Link from 'next/link';
-import {Icon,Logo,MethodIcon} from '../components/ui';
+import {Icon,MethodIcon} from '../components/ui';
+import {Logo} from '../components/Logo';
 import {parseAmount,parseTrxId,parseOrderId} from '../../lib/payments';
 import {CATEGORIES,instructionSteps,computeFee,feeLabel} from '../../lib/options';
 import {fetchOptions} from '../components/options';
-import {fetchMe} from '../components/auth';
 
 // Hosted checkout (PipraPay model), Hasan Pay branding. No card number,
 // PIN, OTP or account password is ever asked here — the customer pays in
@@ -20,6 +20,7 @@ function Inner(){
  const [support,setSupport]=useState('');
  const cancelUrl=sp.get('cancelUrl')||sp.get('cancel_url')||'';
  const merchantParam=sp.get('merchant')||'';
+ const mid=sp.get('mid')||sp.get('merchantId')||'';
  const customer={customerName:sp.get('name')||'',customerPhone:sp.get('phone')||'',
   customerEmail:sp.get('email')||''};
  const [options,setOptions]=useState([]);
@@ -33,21 +34,25 @@ function Inner(){
  const [pending,setPending]=useState(null); const [count,setCount]=useState(5);
 
  useEffect(()=>{(async()=>{
-  const {options:all,error:optError}=await fetchOptions();
+  if(!mid){
+   setSetupError('Merchant ID (mid) নেই — এই পেমেন্ট link অসম্পূর্ণ। মূল ওয়েবসাইট থেকে সঠিক link-এ আবার আসুন (link-এ ?mid=HP-XXXXXXXXXX থাকতে হবে)।');
+   return;
+  }
+  const {options:all,merchant:mInfo,error:optError}=await fetchOptions(mid);
   if(optError)setSetupError(optError);
+  if(!merchantParam&&mInfo?.business)setMerchant(mInfo.business);
   const enabled=all.filter(o=>o.enabled&&(o.account||o.qrImage));
   setOptions(enabled);
   const first=enabled.find(o=>o.category==='mobile')||enabled[0];
   if(first){setMethod(first);setTab(first.category);}
-  try{const r=await fetch('/api/settings',{cache:'no-store'});
+  try{const r=await fetch('/api/settings?mid='+encodeURIComponent(mid),{cache:'no-store'});
    const d=await r.json();
    if(merchantParam)setMerchant(merchantParam);
    else if(d.settings?.merchantName)setMerchant(d.settings.merchantName);
+   else if(d.merchant?.business)setMerchant(d.merchant.business);
    if(d.settings?.defaultReturnUrl&&!returnUrl)setReturnUrl(d.settings.defaultReturnUrl);
    const sup=[d.settings?.supportPhone,d.settings?.supportEmail].filter(Boolean).join(' · ');
    if(sup)setSupport(sup);}catch{}
-  const {user}=await fetchMe();
-  if(!merchantParam&&user?.business)setMerchant(user.business);
  })();},[]);
 
  useEffect(()=>{ // pending page: countdown, then back to main website
@@ -62,6 +67,7 @@ function Inner(){
  const trxCheck=parseTrxId(trxid);
 
  async function pay(){
+  if(!mid){setMsg({ok:false,text:'Merchant ID (mid) নেই — মূল ওয়েবসাইটের সঠিক link থেকে আসুন'});return;}
   if(!parsed.ok||!order){setMsg({ok:false,text:'Amount ও Order ID মূল ওয়েবসাইট থেকে আসতে হবে'});return;}
   if(method&&!method.account&&!method.qrImage){setMsg({ok:false,text:'এই option-এর পেমেন্ট নম্বর/QR এখনো সেট করা হয়নি'});return;}
   if(!method){setMsg({ok:false,text:'আগে পেমেন্ট মেথড বেছে নিন'});return;}
@@ -71,7 +77,7 @@ function Inner(){
    const r=await fetch('/api/checkout/submit',{method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({amount,method:method.name,trxid:trxCheck.value,
-     orderId:order,returnUrl,...customer})});
+     orderId:order,returnUrl,mid,...customer})});
    const d=await r.json();
    if(r.ok){setPending({message:d.message,redirectUrl:d.redirectUrl||'',payment:d.payment});return;}
    setMsg({ok:false,text:d.message});
@@ -146,9 +152,10 @@ function Inner(){
    </div>
 
    {options.length===0?(
-    <div className="empty"><b>{setupError?'Database সেটআপ বাকি':'কোনো পেমেন্ট option চালু নেই'}</b><br/>
-     {setupError||'Admin Panel → Payment Options থেকে option enable করুন।'}<br/><br/>
-     <Link className="btn sm" href="/admin">Admin Panel</Link></div>
+    <div className="empty"><b>{!mid?'Merchant ID (mid) নেই':setupError?'পেমেন্ট option লোড হয়নি':'কোনো পেমেন্ট option চালু নেই'}</b><br/>
+     {setupError||'Merchant এখনো কোনো পেমেন্ট option চালু করেনি।'}<br/><br/>
+     {cancelUrl?<a className="btn sm" href={cancelUrl}>মূল ওয়েবসাইটে ফিরুন</a>
+      :<Link className="btn sm" href="/">হোমে ফিরুন</Link>}</div>
    ):inTab.length===0?(
     <div className="empty">এই ক্যাটাগরিতে চালু option নেই — অন্য tab দেখুন।</div>
    ):(

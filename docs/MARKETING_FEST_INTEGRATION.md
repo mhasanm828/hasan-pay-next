@@ -13,13 +13,14 @@ checkout-এই দেখাবে (Admin → Payment Options → Edit → প�
 Registration form submit-এর পর customer-কে এই URL-এ redirect করুন:
 
 ```
-https://<hasan-pay-domain>/checkout?amount=999&orderId=REG-1234&returnUrl=https%3A%2F%2Fmarketing-fest.bmcollege.site%2Fpayment-return&name=Customer%20Name&phone=01XXXXXXXXX&email=customer@example.com
+https://<hasan-pay-domain>/checkout?amount=999&orderId=REG-1234&mid=HP-XXXXXXXXXX&returnUrl=https%3A%2F%2Fmarketing-fest.bmcollege.site%2Fpayment-return&name=Customer%20Name&phone=01XXXXXXXXX&email=customer@example.com
 ```
 
 | Param | বাধ্যতামূলক | মানে |
 |---|---|---|
 | `amount` | হ্যাঁ | পূর্ণ সংখ্যা, ৳1–৳500,000 |
 | `orderId` | হ্যাঁ | Fest-এর registration/order ID (পরে status খুঁজতে লাগবে) |
+| `mid` | হ্যাঁ | Merchant ID `HP-XXXXXXXXXX` (Hasan Pay Admin → Integration tab থেকে; Fest Vercel env `NEXT_PUBLIC_HASAN_PAY_MERCHANT_ID`) — এটা ছাড়া checkout error দেখাবে, কারণ কোন merchant-এর option দেখাবে তা বোঝা যাবে না |
 | `returnUrl` | হ্যাঁ | Submit-এর পর যেখানে ফিরবে (https) |
 | `name` / `phone` / `email` | না | Customer তথ্য — pending record-এ save থাকে |
 
