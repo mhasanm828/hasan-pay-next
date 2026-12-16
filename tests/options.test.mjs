@@ -37,3 +37,25 @@ test('setup required before enable/live', async () => {
   assert.equal(isOptionLive({id:'bkash',name:'bKash',account:'01700000000',enabled:true}), true);
   assert.equal(isOptionSetup({id:'banglaqr',name:'Bangla QR',qrImage:'data:image/png;base64,AA=='}), true);
 });
+
+test('steps differ per method + reference name+reg', async () => {
+  const {instructionSteps,DEFAULT_OPTIONS} = await import('../lib/options.js');
+  const get=id=>DEFAULT_OPTIONS.find(o=>o.id===id);
+  const ref='Md Hasan 21223052045';
+  const bm=instructionSteps({...get('bkash-merchant'),account:'01700000000'},{amount:1024,orderId:'21223052045',reference:ref});
+  const bk=instructionSteps({...get('bkash'),account:'01700000000'},{amount:1024,orderId:'21223052045',reference:ref});
+  const ng=instructionSteps({...get('nagad'),account:'01700000000'},{amount:1024,orderId:'21223052045',reference:ref});
+  const net=instructionSteps({...get('brac'),account:'1234567890'},{amount:1024,orderId:'21223052045',reference:ref});
+  assert.match(bm.join(' '),/Payment/); assert.match(bk.join(' '),/Send Money/);
+  assert.notEqual(bk.join('|'),ng.join('|'));
+  assert.match(net.join(' '),/Fund Transfer/);
+  for(const s of [bm,bk,ng,net]) assert.ok(s.join(' ').includes(ref));
+});
+test('checkout merchant logo + powered by, no Hasan Pay header logo', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const co = await readFile(new URL('../app/checkout/page.js', import.meta.url), 'utf8');
+  assert.match(co,/merchantLogo/); assert.match(co,/Powered by/);
+  assert.doesNotMatch(co,/<Logo/);
+  const admin = await readFile(new URL('../app/admin/page.js', import.meta.url), 'utf8');
+  assert.match(admin,/set-logo/);
+});

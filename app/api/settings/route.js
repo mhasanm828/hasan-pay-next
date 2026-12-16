@@ -1,6 +1,7 @@
 import {getSettings,saveSettings,dbMode} from '../../../lib/server/store';
 import {currentUser,merchantForRequest,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../lib/server/auth';
 import {parseReturnUrl} from '../../../lib/checkout';
+import {validImage} from '../../../lib/options';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 // Per merchant, same rule as /api/options: ?mid=HP-... for checkout,
 // own settings when logged in without a mid, else 422.
@@ -19,7 +20,7 @@ export async function PUT(req){
  try{
  const user=await currentUser(req);
  if(!user)return json({ok:false,code:'unauthorized',message:'আগে login করুন'},401);
- const {data,error,status}=await readJson(req);
+ const {data,error,status}=await readJson(req,2097152);
  if(error)return json({ok:false,code:error,message:'ভুল অনুরোধ'},status);
  if(data.defaultReturnUrl){
   const r=parseReturnUrl(data.defaultReturnUrl,process.env.RETURN_URL_HOSTS);
@@ -27,6 +28,8 @@ export async function PUT(req){
  }
  if(data.supportEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.supportEmail))
   return json({ok:false,code:'validation',message:'সঠিক support email দিন'},422);
+ if(data.merchantLogo&&!validImage(data.merchantLogo))
+  return json({ok:false,code:'validation',message:'Merchant logo ছবি ঠিক নেই — PNG/JPG upload করুন'},422);
  const settings=await saveSettings(user.id,data);
  return json({ok:true,mode:dbMode(),settings,message:'Settings সেভ হয়েছে — আপনার checkout-এ এখনই কার্যকর'});
  }catch(e){return databaseErrorResponse(e);}

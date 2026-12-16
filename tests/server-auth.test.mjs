@@ -15,3 +15,7 @@ test('signup client sends confirm password to server',()=>{
  const src=readFileSync(new URL('../app/components/auth.js',import.meta.url),'utf8');
  assert.match(src,/confirm:password/);
 });
+test('session cookie always persistent (refresh keeps login)',()=>{
+ const src=readFileSync(new URL('../lib/server/auth.js',import.meta.url),'utf8');
+ assert.match(src,/Max-Age=\$\{days\*86400\}/);
+});

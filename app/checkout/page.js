@@ -3,7 +3,6 @@ import {useEffect,useMemo,useState,Suspense} from 'react';
 import {useSearchParams} from 'next/navigation';
 import Link from 'next/link';
 import {Icon,MethodIcon} from '../components/ui';
-import {Logo} from '../components/Logo';
 import {parseAmount,parseTrxId,parseOrderId} from '../../lib/payments';
 import {CATEGORIES,instructionSteps,computeFee,feeLabel} from '../../lib/options';
 import {fetchOptions} from '../components/options';
@@ -17,7 +16,7 @@ function Inner(){
  const amount=parsed.ok?parsed.value:0;
  const order=parseOrderId(sp.get('orderId')||sp.get('order'));
  const [returnUrl,setReturnUrl]=useState(sp.get('returnUrl')||sp.get('return_url')||'');
- const [support,setSupport]=useState('');
+ const [support,setSupport]=useState(''); const [merchantLogo,setMerchantLogo]=useState(''); const [copied,setCopied]=useState('');
  const cancelUrl=sp.get('cancelUrl')||sp.get('cancel_url')||'';
  const merchantParam=sp.get('merchant')||'';
  const mid=sp.get('mid')||sp.get('merchantId')||'';
@@ -50,6 +49,7 @@ function Inner(){
    if(merchantParam)setMerchant(merchantParam);
    else if(d.settings?.merchantName)setMerchant(d.settings.merchantName);
    else if(d.merchant?.business)setMerchant(d.merchant.business);
+   if(d.settings?.merchantLogo)setMerchantLogo(d.settings.merchantLogo);
    if(d.settings?.defaultReturnUrl&&!returnUrl)setReturnUrl(d.settings.defaultReturnUrl);
    const sup=[d.settings?.supportPhone,d.settings?.supportEmail].filter(Boolean).join(' · ');
    if(sup)setSupport(sup);}catch{}
@@ -65,6 +65,8 @@ function Inner(){
  const inTab=useMemo(()=>options.filter(o=>o.category===tab),[options,tab]);
  const calc=computeFee(amount,method||{}); // total updates on method select
  const trxCheck=parseTrxId(trxid);
+ const reference=[customer.customerName,order].filter(Boolean).join(' ').trim()||order;
+ const copyText=async(t,k)=>{try{await navigator.clipboard.writeText(t);setCopied(k);setTimeout(()=>setCopied(''),2000);}catch{}};
 
  async function pay(){
   if(!mid){setMsg({ok:false,text:'Merchant ID (mid) নেই — মূল ওয়েবসাইটের সঠিক link থেকে আসুন'});return;}
@@ -108,10 +110,12 @@ function Inner(){
  return(<main id="main" className="pay-page">
   <div className="pay-shell">
    <div className="pay-head">
-    <Logo dark/>
+    {merchantLogo
+     ?<img src={merchantLogo} alt={merchant+' logo'} className="merchant-logo"/>
+     :<span className="merchant-logo-fallback" aria-hidden="true">{merchant.trim().charAt(0).toUpperCase()||'M'}</span>}
     <div className="pay-merchant">
      <span>Merchant</span><b>{merchant}</b>
-     <small>Order {order||'—'}</small>
+     <small>Reference: {reference||'—'}</small>
     </div>
     <div className="pay-amount"><span>Payable{calc.fee>0?' (fee সহ)':''}</span>
      <b>৳{calc.total.toLocaleString()}</b></div>
@@ -137,7 +141,7 @@ function Inner(){
      <li>আপনার ব্যাংক / মোবাইল ব্যাংকিং app খুলুন, QR Scan-এ যান</li>
      <li>উপরের Bangla QR code-টি scan করুন</li>
      <li>Amount মিলিয়ে নিন: <b>৳{computeFee(amount,qr).total.toLocaleString()}</b>{computeFee(amount,qr).fee>0&&<> (Amount ৳{amount.toLocaleString()} + Fee ৳{computeFee(amount,qr).fee.toLocaleString()})</>}</li>
-     <li>Reference-এ লিখুন: <b>{order}</b></li>
+     <li>Reference-এ লিখুন: <b>{reference}</b></li>
      <li>নিজের app-এ নিজের PIN দিয়ে পেমেন্ট সম্পন্ন করুন</li>
      <li>নিচে Bangla QR বেছে TrxID জমা দিন</li>
     </ol>
@@ -191,26 +195,26 @@ function Inner(){
         <li>আপনার ব্যাংক / মোবাইল ব্যাংকিং app খুলুন, QR Scan-এ যান</li>
         <li>উপরের QR code-টি scan করুন</li>
         <li>Amount মিলিয়ে নিন: <b>৳{calc.total.toLocaleString()}</b></li>
-        <li>Reference-এ লিখুন: <b>{order}</b>, নিজের PIN দিয়ে সম্পন্ন করুন</li>
+        <li>Reference-এ লিখুন: <b>{reference}</b>, নিজের PIN দিয়ে সম্পন্ন করুন</li>
         <li>পেমেন্ট শেষে TrxID নিচে বসিয়ে Submit করুন</li>
        </ol></>)
       :(<div className="empty"><b>Bangla QR এখনো সেট করা হয়নি</b><br/>
         Admin Panel → Payment Options → Bangla QR থেকে QR ছবি বসান, অথবা অন্য method বেছে নিন।</div>)}
      </div>)}
     <ol style={{margin:'0 0 12px',paddingLeft:22,lineHeight:1.7}}>
-     {instructionSteps(method,{amount:calc.total,orderId:order}).map((step,i)=>(
+     {instructionSteps(method,{amount:calc.total,orderId:order,reference}).map((step,i)=>(
       <li key={i}>{step}</li>))}
     </ol>
     <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>
      {method.account&&<button type="button" className="btn ghost sm"
-       onClick={()=>navigator.clipboard?.writeText(method.account)}>
-       নম্বর Copy: {method.account}</button>}
+       onClick={()=>copyText(method.account,'num')}>
+       {copied==='num'?'Copied ✓':'নম্বর Copy'}: {method.account}</button>}
      <button type="button" className="btn ghost sm"
-       onClick={()=>navigator.clipboard?.writeText(String(calc.total))}>
-       Amount Copy: ৳{calc.total.toLocaleString()}</button>
+       onClick={()=>copyText(String(calc.total),'amt')}>
+       {copied==='amt'?'Copied ✓':'Amount Copy'}: ৳{calc.total.toLocaleString()}</button>
      <button type="button" className="btn ghost sm"
-       onClick={()=>navigator.clipboard?.writeText(order)}>
-       Reference Copy: {order}</button>
+       onClick={()=>copyText(reference,'ref')}>
+       {copied==='ref'?'Copied ✓':'Reference Copy'}: {reference}</button>
     </div>
     <p style={{margin:'0 0 10px'}}><small style={{color:'#5b6b7c'}}>
      ⚠️ PIN/OTP শুধু নিজের app-এ দেবেন — Hasan Pay কখনো PIN/OTP চায় না।</small></p>
@@ -232,7 +236,7 @@ function Inner(){
      {busy?'জমা হচ্ছে…':`Submit ৳${calc.total.toLocaleString()}`}</button>
    </div>
    <p className="pay-terms">Submit করলে পেমেন্ট pending হিসেবে সেভ হবে এবং
-    মূল ওয়েবসাইট verify করে জানিয়ে দেবে। Secured by Hasan Pay.
+    মূল ওয়েবসাইট verify করে জানিয়ে দেবে।<br/><small>Powered by <b>Hasan Pay</b></small>
     {support&&<> সাহায্য: <b>{support}</b></>}</p>
   </div>
  </main>);

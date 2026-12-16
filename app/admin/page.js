@@ -146,7 +146,7 @@ export default function Admin(){
  const [query,setQuery]=useState(''); const [status,setStatus]=useState('all');
  const [copied,setCopied]=useState(''); const [formErr,setFormErr]=useState(''); const [hookMsg,setHookMsg]=useState(null);
  const [gen,setGen]=useState({amount:'999',orderId:'REG-1001',merchant:'BMC Marketing Fest',returnUrl:'https://marketing-fest.bmcollege.site/payment-return',cancelUrl:'https://marketing-fest.bmcollege.site/register'});
- const [site,setSite]=useState({merchantName:'',supportPhone:'',supportEmail:'',defaultReturnUrl:''});
+ const [site,setSite]=useState({merchantName:'',merchantLogo:'',supportPhone:'',supportEmail:'',defaultReturnUrl:''});
  async function saveSite(){
   const r=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},
    body:JSON.stringify(site)});
@@ -359,6 +359,24 @@ export default function Admin(){
     <input id="set-merchant" value={site.merchantName} maxLength={80}
      onChange={e=>setSite({...site,merchantName:e.target.value})}
      placeholder="যেমন: BMC Marketing Fest"/>
+    <label htmlFor="set-logo">Merchant logo (checkout-এর উপরে দেখাবে — যেমন BMC Marketing Fest logo)</label>
+    {site.merchantLogo&&<span style={{display:'flex',gap:10,alignItems:'center',margin:'6px 0'}}>
+     <img src={site.merchantLogo} alt="Merchant logo preview" width={56} height={56}
+      style={{border:'1px solid #d7e0ea',borderRadius:12,objectFit:'contain',background:'#fff'}}/>
+     <button type="button" className="btn ghost sm" onClick={()=>setSite({...site,merchantLogo:''})}>Logo মুছুন</button></span>}
+    <input id="set-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"
+     onChange={e=>{const f=e.target.files?.[0]; e.target.value=''; if(!f)return;
+      if(f.size>3000000){setHookMsg({ok:false,text:'Logo ছবি 3MB-এর মধ্যে হতে হবে'});return;}
+      const url=URL.createObjectURL(f); const img=new Image();
+      img.onload=()=>{URL.revokeObjectURL(url);
+       const sc=Math.min(1,256/Math.max(img.width,img.height));
+       const c=document.createElement('canvas');
+       c.width=Math.max(1,Math.round(img.width*sc)); c.height=Math.max(1,Math.round(img.height*sc));
+       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+       setSite(prev=>({...prev,merchantLogo:c.toDataURL('image/png')}));};
+      img.onerror=()=>{URL.revokeObjectURL(url);setHookMsg({ok:false,text:'Logo ছবিটা পড়া যায়নি'});};
+      img.src=url;}}/>
+    <small style={{color:'#5b6b7c'}}>Logo upload করে নিচের Save চাপুন — checkout header-এ merchant logo+নাম দেখাবে, Hasan Pay শুধু নিচে ছোট 'Powered by' থাকবে।</small>
     <label htmlFor="set-phone">সাহায্যের জন্য মোবাইল নম্বর (customer দেখবে)</label>
     <input id="set-phone" value={site.supportPhone} maxLength={20}
      onChange={e=>setSite({...site,supportPhone:e.target.value})}

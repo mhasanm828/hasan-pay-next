@@ -1,4 +1,9 @@
 # Changelog
+
+## 2.6.0
+- Checkout header: merchant logo+name (admin Settings upload), Hasan Pay only small Powered by footer
+- Method-wise distinct steps; Reference = name + registration, copy buttons with feedback
+- Session cookie always persistent (refresh keeps login); Net Banking quick-add in admin
 ## 2.5.0 — Merchant ID + per-account data (global bug fix)
 - প্রতিটা account-এর নিজস্ব public Merchant ID (`HP-XXXXXXXXXX`) — Admin → Integration tab-এ বড় করে দেখায়, copy বাটনসহ; এই ID Fest site-এ বসবে (`NEXT_PUBLIC_HASAN_PAY_MERCHANT_ID` env)
 - Payment options, settings, payments এখন per-account: এক merchant অন্যের option/settings/transaction দেখতে বা বদলাতে পারবে না (আগে সব global ছিল)

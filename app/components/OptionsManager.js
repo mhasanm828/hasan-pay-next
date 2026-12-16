@@ -101,7 +101,7 @@ export default function OptionsManager({options,setOptions}){
      <div><label htmlFor="opt-account">পেমেন্ট নম্বর (checkout-এ দেখাবে)</label>
       <input id="opt-account" value={form.account} maxLength={30}
        onChange={e=>setForm({...form,account:e.target.value})}
-       placeholder="যেমন: 017XXXXXXXX"/></div>
+       placeholder={form.category==='net'?'যেমন: 1234567890123 (account নম্বর)':'যেমন: 017XXXXXXXX'}/></div>
      <div><label htmlFor="opt-fee-percent">Fee % (শতাংশ, যেমন 1.5)</label>
       <input id="opt-fee-percent" type="number" inputMode="decimal" min="0" max="100" step="0.01"
        value={form.feePercent} onChange={e=>setForm({...form,feePercent:e.target.value})}
@@ -163,6 +163,18 @@ export default function OptionsManager({options,setOptions}){
     সঙ্গে সঙ্গে কার্যকর এবং database-এ স্থায়ীভাবে সেভ হয়।</p>
   </div>
 
+  <div className="card" style={{marginBottom:18}}>
+   <h3 style={{marginTop:0}}>🏦 Net Banking account সহজে যোগ করুন</h3>
+   <p style={{color:'#5b6b7c',marginTop:0}}>নিচের যেকোনো ব্যাংকে tap করুন — form-এ নাম/category বসে যাবে,
+    শুধু account নম্বর বসিয়ে Save করুন, তারপর toggle চালু করুন। তালিকায় না থাকলে নিজে নাম লিখুন।</p>
+   <span style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+    {['BRAC Bank','City Bank','EBL','DBBL','Dutch-Bangla Bank','Islami Bank','Pubali Bank','Sonali Bank','IFIC Bank','Bank Asia'].map(n=>{
+     const ex=options.find(o=>o.name.toLowerCase()===n.toLowerCase());
+     return <button type="button" key={n} className="btn ghost sm"
+      onClick={()=>ex?edit(ex):setForm({id:'',name:n,category:'net',color:'#0057a8',initials:'',account:'',instructions:'',qrImage:'',iconImage:'',feePercent:'',feeFixed:''})}>
+      {ex?'✏️ '+n:'＋ '+n}</button>;})}
+   </span>
+  </div>
   <div className="toolbar">
    <label className="sr-only" htmlFor="opt-search">Option খুঁজুন</label>
    <input id="opt-search" type="search" placeholder="Option খুঁজুন…"
