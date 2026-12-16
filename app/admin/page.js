@@ -2,6 +2,7 @@
 import {useMemo,useState} from 'react';
 import Link from 'next/link';
 import {Icon,Logo,METHOD_COLOR} from '../components/ui';
+import {parseAmount,isValidHttpsUrl} from '../../lib/payments';
 
 const DEMO_TX=[
  ['pay_demo101','ORD-1001',500,'bKash','DEMO1234','paid'],
@@ -30,7 +31,7 @@ export default function Admin(){
  const [gw,setGw]=useState({bKash:true,Nagad:true,Rocket:true,Upay:false,SSLCommerz:false,Stripe:false});
  const [form,setForm]=useState({name:'',amount:''});
  const [query,setQuery]=useState(''); const [status,setStatus]=useState('all');
- const [copied,setCopied]=useState('');
+ const [copied,setCopied]=useState(''); const [formErr,setFormErr]=useState(''); const [hook,setHook]=useState(''); const [hookMsg,setHookMsg]=useState(null);
  const paid=DEMO_TX.filter(t=>t[5]==='paid');
  const filtered=useMemo(()=>DEMO_TX.filter(t=>
   (status==='all'||t[5]===status)&&
@@ -45,7 +46,7 @@ export default function Admin(){
      <td><code>{t[0]}</code></td><td>{t[1]}</td><td><b>৳{t[2].toLocaleString()}</b></td>
      <td className="method" style={{color:METHOD_COLOR[t[3]]}}>{t[3]}</td><td>{t[4]}</td>
      <td><span className={'badge '+t[5]}>{t[5]}</span></td></tr>))}
-     {rows.length===0&&<tr><td colSpan="6" style={{color:'#5b6b7c'}}>কোনো লেনদেন মেলেনি।</td></tr>}
+     {rows.length===0&&<tr><td colSpan="6"><div className="empty"><b>কোনো লেনদেন মেলেনি</b><br/>Search বা status filter বদলে আবার দেখুন।</div></td></tr>}
     </tbody></table></div></div>);
  }
 
@@ -54,7 +55,7 @@ export default function Admin(){
    <Logo/>
    <p className="side-sub">Admin Panel · Test Mode</p>
    {MENU.map(([k,ic,l])=>(
-    <button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>
+    <button type="button" key={k} className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>setTab(k)}>
      <Icon n={ic} size={19}/>{l}</button>))}
    <div className="side-foot">
     <Link className="side-link" href="/"><Icon n="grid" size={19}/>Website</Link>
@@ -62,7 +63,7 @@ export default function Admin(){
    </div>
   </aside>
 
-  <main className="main">
+  <main id="main" className="main">
    <div className="topbar">
     <div><h1>{current[2]}</h1><p>{TITLES[tab]}</p></div>
     <span className="badge pending">Demo data — আসল লেনদেন নয়</span>
@@ -90,31 +91,38 @@ export default function Admin(){
 
    {tab==='transactions'&&<>
     <div className="toolbar">
-     <input placeholder="Order, TrxID বা method খুঁজুন…" value={query} onChange={e=>setQuery(e.target.value)}/>
-     <select value={status} onChange={e=>setStatus(e.target.value)}>
+     <label className="sr-only" htmlFor="tx-search">Transactions খুঁজুন</label>
+     <input id="tx-search" type="search" placeholder="Order, TrxID বা method খুঁজুন…" value={query} onChange={e=>setQuery(e.target.value)}/>
+     <label className="sr-only" htmlFor="tx-status">Status filter</label>
+     <select id="tx-status" value={status} onChange={e=>setStatus(e.target.value)}>
       <option value="all">সব status</option><option value="paid">Paid</option>
       <option value="pending">Pending</option><option value="failed">Failed</option>
      </select>
     </div>
-    <TxTable rows={filtered} title="Transactions"/>
+    <p role="status" style={{color:'#5b6b7c',margin:'0 0 10px'}}>{filtered.length}টি লেনদেন দেখাচ্ছে</p><TxTable rows={filtered} title="Transactions"/>
    </>}
 
    {tab==='links'&&<div className="grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',alignItems:'start'}}>
     <div className="card"><h3 style={{marginTop:0}}>নতুন Payment Link</h3>
-     <label>নাম</label>
-     <input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="যেমন: Stall Booking"/>
-     <label>Amount (৳)</label>
-     <input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="2500"/>
-     <button className="btn" onClick={()=>{if(form.name&&+form.amount>0){
-      setLinks([{name:form.name,amount:+form.amount,url:'/checkout?amount='+form.amount},...links]);
-      setForm({name:'',amount:''});}}}>Link তৈরি করুন</button>
+     <label htmlFor="link-name">নাম</label>
+     <input id="link-name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="যেমন: Stall Booking" maxLength={60}/>
+     <label htmlFor="link-amount">Amount (৳)</label>
+     <input id="link-amount" type="number" inputMode="numeric" min="1" max="500000" step="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="2500"/>
+     {formErr&&<p className="field-error" role="alert">{formErr}</p>}
+     <button type="button" className="btn" onClick={()=>{
+      const a=parseAmount(form.amount);
+      if(form.name.trim().length<2){setFormErr('লিংকের নাম কমপক্ষে ২ অক্ষর হতে হবে');return;}
+      if(!a.ok){setFormErr(a.error);return;}
+      setFormErr('');
+      setLinks([{name:form.name.trim(),amount:a.value,url:'/checkout?amount='+a.value},...links]);
+      setForm({name:'',amount:''});}}>Link তৈরি করুন</button>
     </div>
     <div className="card"><h3 style={{marginTop:0}}>আমার লিংকসমূহ</h3>
      <div style={{overflowX:'auto'}}><table><tbody>{links.map((l,i)=>(
       <tr key={i}><td><b>{l.name}</b><br/><small style={{color:'#5b6b7c'}}>{l.url}</small></td>
        <td><b>৳{l.amount.toLocaleString()}</b></td>
-       <td><button className="btn ghost sm" onClick={()=>{
-         navigator.clipboard?.writeText(location.origin+l.url);setCopied(l.name);}}>
+       <td><button type="button" className="btn ghost sm" onClick={async()=>{
+         try{await navigator.clipboard.writeText(location.origin+l.url);setCopied(l.name);}catch{setCopied('');prompt('লিংকটি কপি করুন:',location.origin+l.url);}}}>
          {copied===l.name?'Copied ✓':'Copy'}</button></td>
        <td><Link className="btn sm" href={l.url}>Open</Link></td></tr>))}
      </tbody></table></div>
@@ -134,7 +142,7 @@ export default function Admin(){
     <div className="card" key={n}>
      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
       <h3 className="method" style={{margin:0,color:METHOD_COLOR[n],fontSize:21}}>{n}</h3>
-      <button aria-label={n+' toggle'} className={'toggle'+(on?' on':'')}
+      <button type="button" role="switch" aria-checked={on} aria-label={n+(on?' বন্ধ করুন':' চালু করুন')} className={'toggle'+(on?' on':'')}
        onClick={()=>setGw({...gw,[n]:!on})}/>
      </div>
      <p style={{color:'#5b6b7c',marginBottom:0}}>
@@ -168,10 +176,14 @@ export default function Admin(){
 
    {tab==='settings'&&<div className="card" style={{maxWidth:640}}>
     <h3 style={{marginTop:0}}>API & Webhook</h3>
-    <label>API Key (test)</label><input readOnly value="sk_test_••••••••••••••••••••"/>
-    <label>Webhook URL</label><input placeholder="https://your-site.com/webhook"/>
-    <label>Webhook Secret</label><input readOnly value="whsec_••••••••••••"/>
-    <button className="btn">Save Settings</button>
+    <label htmlFor="api-key">API Key (test)</label><input id="api-key" readOnly value="sk_test_••••••••••••••••••••"/>
+    <label htmlFor="webhook-url">Webhook URL (HTTPS)</label>
+    <input id="webhook-url" type="url" value={hook} onChange={e=>setHook(e.target.value)} placeholder="https://your-site.com/webhook" aria-invalid={hook.length>0&&!isValidHttpsUrl(hook)}/>
+    <label htmlFor="webhook-secret">Webhook Secret</label><input id="webhook-secret" readOnly value="whsec_••••••••••••"/>
+    {hookMsg&&<p className={hookMsg.ok?'field-ok':'field-error'} role={hookMsg.ok?'status':'alert'}>{hookMsg.text}</p>}
+    <button type="button" className="btn" onClick={()=>setHookMsg(
+      hook&&!isValidHttpsUrl(hook)?{ok:false,text:'Webhook URL অবশ্যই সঠিক HTTPS লিংক হতে হবে'}
+      :{ok:true,text:'Settings সেভ হয়েছে (demo — কোথাও পাঠানো হয়নি)'})}>Save Settings</button>
     <p style={{color:'#5b6b7c'}}>আসল key signup-এর সময় একবারই দেখানো হয়। Production-এ HTTPS, database আর merchant API লাগবে।</p>
    </div>}
   </main>

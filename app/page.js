@@ -19,14 +19,14 @@ export default function Home(){
   <div className="testbar">TEST MODE — এটি প্রোটোটাইপ ডেমো, এখানে আসল টাকা লেনদেন হয় না</div>
   <header className="header"><div className="wrap header-in">
    <Logo/>
-   <nav className="nav">
+   <nav className="nav" aria-label="প্রধান নেভিগেশন">
     <a href="#features">Features</a><a href="#how">কীভাবে কাজ করে</a><a href="#api">Developer API</a>
     <Link href="/login">Login</Link>
     <Link className="btn sm" href="/admin">Admin Panel →</Link>
    </nav>
   </div></header>
 
-  <section className="hero"><div className="wrap hero-grid">
+  <main id="main"><section className="hero"><div className="wrap hero-grid">
    <div>
     <span className="eyebrow"><Icon n="shield" size={16}/> Self-hosted Payment Automation</span>
     <h1>সব পেমেন্ট,<br/><span className="hl">এক ড্যাশবোর্ডে</span></h1>
@@ -45,7 +45,7 @@ export default function Home(){
      <div className="mock-stat"><span>Pending</span><b>1</b></div>
     </div>
     <div className="bars">{[35,55,30,70,48,88,64].map((h,i)=><i key={i} className={i%3===2?'dim':''} style={{height:h+'%'}}/>)}</div>
-    <table><tbody>{DEMO_TX.map(t=>(
+    <table><caption className="sr-only">Demo transactions</caption><tbody>{DEMO_TX.map(t=>(
      <tr key={t[0]}><td><code>{t[0]}</code></td>
       <td className="method" style={{color:METHOD_COLOR[t[2]]}}>{t[2]}</td>
       <td>৳{t[1].toLocaleString()}</td>
@@ -117,7 +117,7 @@ Content-Type: application/json
    </div>
   </div></section>
 
-  <footer className="footer"><div className="wrap">
+  </main><footer className="footer"><div className="wrap">
    <div className="footer-grid">
     <div><Logo/><p style={{maxWidth:300}}>বাংলাদেশের মোবাইল ব্যাংকিংয়ের জন্য self-hosted payment automation — test mode prototype।</p></div>
     <div><h4>Product</h4><a href="#features">Features</a><a href="#how">How it works</a><Link href="/checkout">Checkout Demo</Link></div>
