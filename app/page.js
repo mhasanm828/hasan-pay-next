@@ -89,7 +89,7 @@ export default function Home(){
 https://your-pay-domain/checkout
   ?amount=999
   &orderId=REG-123
-  &merchant=Marketing Fest
+  &mid=HP-XXXXXXXXXX
   &returnUrl=https://your-site/payment-return
 
 পেমেন্ট জমা হলে customer ফিরবে:

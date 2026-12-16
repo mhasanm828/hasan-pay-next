@@ -26,6 +26,8 @@ export async function PUT(req){
   const r=parseReturnUrl(data.defaultReturnUrl,process.env.RETURN_URL_HOSTS);
   if(!r.ok)return json({ok:false,code:'invalid_return_url',message:r.error},422);
  }
+ if('merchantName' in data&&String(data.merchantName||'').trim().length<2)
+  return json({ok:false,code:'validation',message:'ব্যবসা / ওয়েবসাইটের নাম কমপক্ষে ২ অক্ষর হতে হবে — এই নামই checkout-এ দেখাবে'},422);
  if(data.supportEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.supportEmail))
   return json({ok:false,code:'validation',message:'সঠিক support email দিন'},422);
  if(data.merchantLogo&&!validImage(data.merchantLogo))

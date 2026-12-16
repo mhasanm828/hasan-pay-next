@@ -6,6 +6,7 @@ import {Icon,MethodIcon} from '../components/ui';
 import {parseAmount,parseTrxId,parseOrderId} from '../../lib/payments';
 import {checkoutTabs,instructionSteps,computeFee,feeLabel,shortReference,normalizeOptionCategory} from '../../lib/options';
 import {fetchOptions} from '../components/options';
+import {resolveMerchantDisplay} from '../../lib/checkout';
 
 // Hosted checkout (PipraPay model), Hasan Pay branding. No card number,
 // PIN, OTP or account password is ever asked here — the customer pays in
@@ -23,7 +24,7 @@ function Inner(){
  const customer={customerName:sp.get('name')||'',customerPhone:sp.get('phone')||'',
   customerEmail:sp.get('email')||''};
  const [options,setOptions]=useState([]);
- const [merchant,setMerchant]=useState(merchantParam||'Hasan Pay');
+ const [merchant,setMerchant]=useState('Hasan Pay'); // Settings থেকে আসবে — URL-এর পুরনো merchant= snapshot নয়
  const [setupError,setSetupError]=useState('');
  const [tab,setTab]=useState('mobile');
  const [method,setMethod]=useState(null);
@@ -39,20 +40,21 @@ function Inner(){
   }
   const {options:all,merchant:mInfo,error:optError}=await fetchOptions(mid);
   if(optError)setSetupError(optError);
-  if(!merchantParam&&mInfo?.business)setMerchant(mInfo.business);
   const enabled=all.map(normalizeOptionCategory).filter(o=>o.enabled&&(o.account||o.qrImage));
   setOptions(enabled);
   const first=enabled.find(o=>o.category==='mobile')||enabled[0];
   if(first){setMethod(first);setTab(first.category);}
+  // Merchant নাম/logo/support সবসময় সর্বশেষ Settings থেকে (no-store):
+  // পুরনো link-এর &merchant= snapshot বা signup-এর business নাম
+  // Settings-কে override করতে পারবে না।
   try{const r=await fetch('/api/settings?mid='+encodeURIComponent(mid),{cache:'no-store'});
    const d=await r.json();
-   if(merchantParam)setMerchant(merchantParam);
-   else if(d.settings?.merchantName)setMerchant(d.settings.merchantName);
-   else if(d.merchant?.business)setMerchant(d.merchant.business);
-   if(d.settings?.merchantLogo)setMerchantLogo(d.settings.merchantLogo);
+   const disp=resolveMerchantDisplay({settings:d.settings,
+    business:d.merchant?.business||mInfo?.business,merchantParam});
+   setMerchant(disp.name); setMerchantLogo(disp.logo); setSupport(disp.support);
    if(d.settings?.defaultReturnUrl&&!returnUrl)setReturnUrl(d.settings.defaultReturnUrl);
-   const sup=[d.settings?.supportPhone,d.settings?.supportEmail].filter(Boolean).join(' · ');
-   if(sup)setSupport(sup);}catch{}
+  }catch{const disp=resolveMerchantDisplay({business:mInfo?.business,merchantParam});
+   setMerchant(disp.name);}
  })();},[]);
 
  useEffect(()=>{ // pending page: countdown, then back to main website

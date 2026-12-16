@@ -20,7 +20,7 @@ export async function POST(req){
   const v=validateLinkInput(data);
   if(!v.ok)return json({ok:false,code:'validation',message:v.error},422);
   const orderId=linkOrderId();
-  const url=checkoutPath({amount:v.value.amount,orderId,merchantId:user.merchantId,merchant:user.business});
+  const url=checkoutPath({amount:v.value.amount,orderId,merchantId:user.merchantId});
   const link=await createLink(user.id,{...v.value,orderId,url});
   return json({ok:true,link,message:'Payment link তৈরি হয়ে database-এ সেভ হয়েছে'},201);
  }catch(e){return databaseErrorResponse(e);}

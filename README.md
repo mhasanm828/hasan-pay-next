@@ -19,7 +19,7 @@ redirect হয়ে এখানে আসে, পেমেন্ট option �
 | `/signup` | Merchant sign-up — account database-এ সেভ, যেকোনো ডিভাইসে login |
 | `/login` | Merchant login — `/admin` login ছাড়া খোলে না |
 | `/admin` | Dashboard (আসল পেমেন্ট থেকে হিসাব), Transactions, Payment Links, Invoices, Payment Options (add/edit/delete, enable/disable, নম্বর/QR/icon/steps), Brands, Customers, Reports, Settings |
-| `/checkout?amount=999&orderId=REG-123&mid=HP-XXXXXXXXXX&merchant=Marketing+Fest&returnUrl=https://...` | Hosted checkout — Card/Mobile Banking/Net Banking/More tab, method grid, ধাপে ধাপে নির্দেশনা, Bangla QR, TrxID submit → pending → returnUrl redirect |
+| `/checkout?amount=999&orderId=REG-123&mid=HP-XXXXXXXXXX&returnUrl=https://...` | Hosted checkout — Card/Mobile Banking/Net Banking/More tab, method grid, ধাপে ধাপে নির্দেশনা, Bangla QR, TrxID submit → pending → returnUrl redirect |
 | `POST /api/checkout/submit` | পেমেন্ট pending হিসেবে database-এ সেভ + return redirect |
 | `GET /api/payments/status?orderId=` | Payment status (মূল সাইটের confirm-এর জন্য) |
 | `GET /api/payments` | API নির্দেশনা |
@@ -93,7 +93,7 @@ Node.js ≥ 20 লাগবে।
 
 ```
 https://your-pay-domain/checkout?amount=999&orderId=REG-123&mid=HP-XXXXXXXXXX
-  &merchant=Marketing%20Fest
+  &mid=HP-XXXXXXXXXX
   &returnUrl=https://marketing-fest.bmcollege.site/payment-return
   &name=...&phone=...&email=...
 ```

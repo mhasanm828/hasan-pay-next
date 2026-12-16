@@ -40,8 +40,10 @@ function Integration({gen,setGen,user}){
   setKeyBusy(false);
  }
  const origin=typeof window!=='undefined'?window.location.origin:'https://hasan-pay-next.vercel.app';
+ // Link-এ merchant নাম বসানো হয় না: checkout mid দিয়ে Settings-এর
+ // সর্বশেষ নাম/logo পড়ে, তাই Settings বদলালে পুরনো link-ও update হয়।
  const qs=new URLSearchParams({amount:gen.amount||'0',orderId:gen.orderId||'ORDER-1',
-  mid:merchantId,merchant:gen.merchant||'My Shop',returnUrl:gen.returnUrl||'',cancelUrl:gen.cancelUrl||''}).toString();
+  mid:merchantId,returnUrl:gen.returnUrl||'',cancelUrl:gen.cancelUrl||''}).toString();
  const link=origin+'/checkout?'+qs;
  const html='<a href="'+link+'" style="display:inline-block;background:#0a9d58;color:#fff;padding:14px 28px;border-radius:12px;font-weight:700;text-decoration:none">💳 এখনই পেমেন্ট করুন — ৳'+(gen.amount||'0')+'</a>';
  const js='// Form submit-এর পর customer-কে Hasan Pay checkout-এ পাঠান\n'
@@ -49,7 +51,7 @@ function Integration({gen,setGen,user}){
   +'const orderId = "'+(gen.orderId||'ORDER-1')+'"; // registration / order নম্বর\n'
   +'location.href = "'+origin+'/checkout?amount=" + amount\n'
   +'  + "&orderId=" + encodeURIComponent(orderId)\n'
-  +'  + "&merchant='+encodeURIComponent(gen.merchant||'My Shop')+'"\n'
+  +'  + "&mid='+encodeURIComponent(merchantId)+'"\n'
   +'  + "&returnUrl='+encodeURIComponent(gen.returnUrl||'')+'"\n'
   +'  + "&cancelUrl='+encodeURIComponent(gen.cancelUrl||'')+'";';
  async function copy(text,key){try{await navigator.clipboard.writeText(text);setCopied(key);}catch{prompt('Copy করুন:',text);}}
@@ -84,7 +86,9 @@ function Integration({gen,setGen,user}){
    <p style={{color:'#5b6b7c',marginTop:0}}>নিচের ঘরগুলো বদলালেই ডান পাশের link/code নিজে নিজে তৈরি হয়ে যাবে।</p>
    <F k="amount" label="Amount — কত টাকা নেবেন (৳)" ph="999"/>
    <F k="orderId" label="Order ID — registration / order নম্বর" ph="REG-1001"/>
-   <F k="merchant" label="Merchant — আপনার ওয়েবসাইটের নাম" ph="BMC Marketing Fest"/>
+   <p style={{color:'#5b6b7c'}}>Checkout-এ দেখানো merchant নাম ও logo আসবে
+    <b> Settings</b> থেকে — এখানে আলাদা করে নাম বসাতে হবে না। Settings-এ
+    নাম/logo বদলালে এই link-সহ সব পুরনো link-এও নতুন তথ্য দেখাবে।</p>
    <F k="returnUrl" label="Return URL — পেমেন্ট শেষে যেখানে ফিরবে" ph="https://example.com/payment-return"/>
    <F k="cancelUrl" label="Cancel URL — বাতিল করলে যেখানে ফিরবে" ph="https://example.com/register"/>
   </div>
@@ -122,7 +126,7 @@ export default function Admin(){
    // Data loads in background — panel already visible/smooth.
    fetchOptions().then(o=>{setPayOptions(o.options.map(normalizeOptionCategory)); setDbMode(o.mode);}).catch(()=>{});
    fetch('/api/settings',{cache:'no-store'}).then(r=>r.json())
-    .then(sd=>{if(sd.settings)setSite(sd.settings);}).catch(()=>{});
+    .then(sd=>{if(sd.settings)setSite(prev=>({...prev,...sd.settings}));}).catch(()=>{});
    fetch('/api/admin/payments',{cache:'no-store'}).then(async r=>{
     const d=await r.json(); if(r.ok)setPayments(d.payments||[]);}).catch(()=>{});
    fetch('/api/admin/links',{cache:'no-store'}).then(async r=>{
@@ -169,13 +173,14 @@ export default function Admin(){
  const [form,setForm]=useState({name:'',amount:''});
  const [query,setQuery]=useState(''); const [status,setStatus]=useState('all');
  const [copied,setCopied]=useState(''); const [formErr,setFormErr]=useState(''); const [linkBusy,setLinkBusy]=useState(false); const [hookMsg,setHookMsg]=useState(null);
- const [gen,setGen]=useState({amount:'999',orderId:'REG-1001',merchant:'BMC Marketing Fest',returnUrl:'https://marketing-fest.bmcollege.site/payment-return',cancelUrl:'https://marketing-fest.bmcollege.site/register'});
+ const [gen,setGen]=useState({amount:'999',orderId:'REG-1001',returnUrl:'https://marketing-fest.bmcollege.site/payment-return',cancelUrl:'https://marketing-fest.bmcollege.site/register'});
  const [site,setSite]=useState({merchantName:'',merchantLogo:'',supportPhone:'',supportEmail:'',defaultReturnUrl:''});
  async function saveSite(){
   const r=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},
    body:JSON.stringify(site)});
   const d=await r.json().catch(()=>({}));
-  if(r.ok&&d.settings)setSite(d.settings);
+  if(r.ok&&d.settings){setSite(prev=>({...prev,...d.settings}));
+   if(d.settings.merchantName)setUser(u=>u?{...u,business:d.settings.merchantName}:u);}
   setHookMsg({ok:r.ok,text:d.message||'সেভ হয়নি'});
  }
  const paid=payments.filter(t=>t.status==='verified');
@@ -267,7 +272,7 @@ export default function Admin(){
    <div className="side-foot">
     {user&&<div className="side-user">
      <span className="avatar" aria-hidden="true">{(user.name||'M').trim().charAt(0).toUpperCase()}</span>
-     <span><b>{user.name}</b><br/><small>{user.business||user.email}</small></span>
+     <span><b>{user.name}</b><br/><small>{site.merchantName||user.business||user.email}</small></span>
     </div>}
     <button type="button" className="side-link" onClick={logout}><Icon n="shield" size={19}/>Log Out</button>
     <Link className="side-link" href="/"><Icon n="grid" size={19}/>Website</Link>
@@ -373,7 +378,7 @@ export default function Admin(){
    {tab==='brands'&&<div className="card">
     <p style={{marginTop:0,color:'#5b6b7c'}}>আপনার ব্যবসা/প্রতিষ্ঠান (account থেকে)।</p>
     <div style={{overflowX:'auto'}}><table><tbody>
-     <tr><td><b>{user?.business||'—'}</b></td><td>{site.defaultReturnUrl||'Return URL সেট করা হয়নি'}</td>
+     <tr><td><b>{site.merchantName||user?.business||'—'}</b></td><td>{site.defaultReturnUrl||'Return URL সেট করা হয়নি'}</td>
       <td><span className="badge paid">active</span></td></tr>
     </tbody></table></div></div>}
 

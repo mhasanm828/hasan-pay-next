@@ -15,7 +15,7 @@ Verify ও confirm আপনার site-এর কাজ।
 https://<hasan-pay-domain>/checkout
   ?amount=999
   &orderId=REG-1234
-  &merchant=Your%20Business%20Name
+  &mid=HP-XXXXXXXXXX
   &returnUrl=https://your-site.com/payment-return
   &cancelUrl=https://your-site.com/payment-cancelled
   &name=Customer%20Name&phone=01XXXXXXXXX&email=customer@example.com
@@ -25,7 +25,7 @@ https://<hasan-pay-domain>/checkout
 |---|---|---|
 | `amount` | হ্যাঁ | পূর্ণ সংখ্যা ৳1–৳500,000 |
 | `orderId` | হ্যাঁ | আপনার site-এর order/registration ID |
-| `merchant` | না | Checkout-এ দেখানো ব্যবসার নাম |
+| `mid` | হ্যাঁ | Merchant ID `HP-XXXXXXXXXX` (Admin → Integration) — checkout এই ID দিয়ে Settings-এর সর্বশেষ merchant নাম/logo/support পড়ে; নাম link-এ বসাতে হয় না, Settings বদলালে পুরনো link-এও নতুন নাম দেখায় (পুরনো link-এর `merchant=` param থাকলেও Settings-ই জিতবে) |
 | `returnUrl` | হ্যাঁ* | Submit-এর পর ফেরার ঠিকানা (https) |
 | `cancelUrl` | না | Cancel চাপলে ফেরার ঠিকানা (না দিলে returnUrl) |
 | `name`/`phone`/`email` | না | Customer তথ্য, pending record-এ save থাকে |
@@ -39,7 +39,7 @@ function payWithHasanPay({amount, orderId, name, phone, email}) {
   const url = new URL('https://<hasan-pay-domain>/checkout');
   url.searchParams.set('amount', amount);
   url.searchParams.set('orderId', orderId);
-  url.searchParams.set('merchant', 'Your Business Name');
+  url.searchParams.set('mid', 'HP-XXXXXXXXXX'); // আপনার Merchant ID
   url.searchParams.set('returnUrl', location.origin + '/payment-return');
   url.searchParams.set('cancelUrl', location.origin + '/payment-cancelled');
   if (name) url.searchParams.set('name', name);
@@ -56,7 +56,7 @@ function payWithHasanPay({amount, orderId, name, phone, email}) {
 <form action="https://<hasan-pay-domain>/checkout" method="get">
   <input type="hidden" name="amount" value="999">
   <input type="hidden" name="orderId" value="REG-1234">
-  <input type="hidden" name="merchant" value="Your Business Name">
+  <input type="hidden" name="mid" value="HP-XXXXXXXXXX">
   <input type="hidden" name="returnUrl" value="https://your-site.com/payment-return">
   <input type="hidden" name="cancelUrl" value="https://your-site.com/payment-cancelled">
   <button type="submit">Pay with Hasan Pay</button>
@@ -69,7 +69,7 @@ function payWithHasanPay({amount, orderId, name, phone, email}) {
 <?php
 $params = http_build_query([
   'amount' => 999, 'orderId' => 'REG-1234',
-  'merchant' => 'Your Business Name',
+  'mid' => 'HP-XXXXXXXXXX',
   'returnUrl' => 'https://your-site.com/payment-return',
   'cancelUrl' => 'https://your-site.com/payment-cancelled',
   'name' => $name, 'phone' => $phone,
@@ -100,7 +100,6 @@ payWithHasanPay({
   name: registration.name,
   phone: registration.phone,
 });
-// merchant: 'BMC Marketing Fest'
 // returnUrl: https://marketing-fest.bmcollege.site/payment-return
 // cancelUrl: https://marketing-fest.bmcollege.site/register
 ```
