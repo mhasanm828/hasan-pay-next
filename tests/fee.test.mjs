@@ -25,7 +25,7 @@ test('fee + QR wiring present',async()=>{
  const manager=await read('../app/components/OptionsManager.js');
  assert.match(store,/fee_percent/); assert.match(store,/ADD COLUMN IF NOT EXISTS total/);
  assert.match(submit,/computeFee\(v\.amount,method\)/);
- assert.match(checkout,/মোট দিতে হবে/); assert.match(checkout,/width=\{240\}/);
+ assert.match(checkout,/মোট দিতে হবে/); assert.match(checkout,/width=\{220\}/); assert.doesNotMatch(checkout,/One Tap/);
  assert.match(manager,/Bangla QR ছবি Upload/); assert.match(manager,/o\.id==='banglaqr'&&<span/);
  assert.match(manager,/opt-fee-percent/);
  assert.match(checkout,/Pending \/ Review/); assert.match(checkout,/সেকেন্ডে/);
