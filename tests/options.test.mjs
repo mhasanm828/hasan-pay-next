@@ -3,7 +3,7 @@ import {DEFAULT_OPTIONS,validateOption,mergeOptions,initialsOf} from '../lib/opt
 test('defaults cover categories, some disabled',()=>{
  for(const c of ['card','mobile','net','more'])
   assert.ok(DEFAULT_OPTIONS.some(o=>o.category===c),c);
- assert.ok(DEFAULT_OPTIONS.some(o=>o.name==='bKash'&&o.enabled));
+ assert.ok(DEFAULT_OPTIONS.every(o=>!o.enabled));
  assert.ok(DEFAULT_OPTIONS.some(o=>!o.enabled));});
 test('validate custom option',()=>{
  const v=validateOption({name:'My Wallet',category:'mobile',color:'#123456'},DEFAULT_OPTIONS);
@@ -27,4 +27,13 @@ test('options save cannot hang forever (timeout + atomic transaction)', async ()
   const store = await readFile(new URL('../lib/server/store.js', import.meta.url), 'utf8');
   assert.match(client, /AbortController/);
   assert.match(store, /q\.transaction\(queries\)/);
+});
+
+test('setup required before enable/live', async () => {
+  const {isOptionSetup,isOptionLive,DEFAULT_OPTIONS} = await import('../lib/options.js');
+  assert.equal(DEFAULT_OPTIONS.every(o=>!o.enabled), true);
+  assert.equal(isOptionSetup({id:'bkash',name:'bKash',account:''}), false);
+  assert.equal(isOptionLive({id:'bkash',name:'bKash',account:'',enabled:true}), false);
+  assert.equal(isOptionLive({id:'bkash',name:'bKash',account:'01700000000',enabled:true}), true);
+  assert.equal(isOptionSetup({id:'banglaqr',name:'Bangla QR',qrImage:'data:image/png;base64,AA=='}), true);
 });

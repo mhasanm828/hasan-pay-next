@@ -34,7 +34,7 @@ function Inner(){
  useEffect(()=>{(async()=>{
   const {options:all,error:optError}=await fetchOptions();
   if(optError)setSetupError(optError);
-  const enabled=all.filter(o=>o.enabled);
+  const enabled=all.filter(o=>o.enabled&&(o.account||o.qrImage));
   setOptions(enabled);
   const first=enabled.find(o=>o.category==='mobile')||enabled[0];
   if(first){setMethod(first);setTab(first.category);}

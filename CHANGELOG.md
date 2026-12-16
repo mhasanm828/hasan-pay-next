@@ -1,4 +1,7 @@
 # Changelog
+## 2.0.5 — Setup ছাড়া enable নয়
+- Default সব option disabled; নাম্বার/account/QR setup না করলে toggle disabled + 'আগে setup করুন'
+- Checkout-এ শুধু setup + enabled option; server-ও একই নিয়ম enforce করে
 ## 2.0.4 — নাম্বার বসানো সহজ
 - Admin Payment Options-এর প্রতিটা row-তেই বড় 'নাম্বার / Account' input + Save — Edit খুঁজতে হবে না
 ## 2.0.3 — Brand icons + no layout shift

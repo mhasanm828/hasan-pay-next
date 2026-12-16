@@ -20,7 +20,7 @@ export async function POST(req){
  const ret=parseReturnUrl(data.returnUrl,process.env.RETURN_URL_HOSTS);
  if(!ret.ok)return json({ok:false,code:'invalid_return_url',message:ret.error},422);
  const options=await getOptions();
- const method=options.find(o=>o.enabled&&o.name.toLowerCase()===v.method.toLowerCase());
+ const method=options.find(o=>o.enabled&&(o.account||o.qrImage)&&o.name.toLowerCase()===v.method.toLowerCase());
  if(!method)return json({ok:false,code:'method_disabled',message:'এই পেমেন্ট option এখন চালু নেই'},422);
  if(!method.account&&!method.qrImage)
   return json({ok:false,code:'method_not_configured',message:'এই option-এর পেমেন্ট নম্বর/QR এখনো সেট করা হয়নি — Admin Panel থেকে বসান'},422);

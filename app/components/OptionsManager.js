@@ -1,6 +1,6 @@
 'use client';
 import {useMemo,useState} from 'react';
-import {CATEGORIES,categoryLabel,validateOption,initialsOf} from '../../lib/options';
+import {CATEGORIES,categoryLabel,validateOption,initialsOf,isOptionSetup} from '../../lib/options';
 import {saveOptionsApi} from './options';
 import {DEFAULT_OPTIONS} from '../../lib/options';
 import {MethodIcon} from './ui';
@@ -43,6 +43,7 @@ export default function OptionsManager({options,setOptions}){
   finally{setSaving(false);}
  }
  function toggle(o){
+  if(!o.enabled&&!isOptionSetup(o)){setErr(o.name+': আগে নাম্বার/QR setup করে Save করুন, তারপর enable করা যাবে');return;}
   update(options.map(x=>x.id===o.id?{...x,enabled:!x.enabled}:x),
    o.name+(!o.enabled?' চালু হয়েছে — checkout-এ দেখাবে':' বন্ধ হয়েছে — checkout থেকে লুকানো'));
  }
@@ -187,10 +188,10 @@ export default function OptionsManager({options,setOptions}){
          o.name+'-এর নাম্বার সেভ হয়েছে')}>{saving?'…':'Save'}</button>
       </span><small style={{color:'#5b6b7c'}}>{categoryLabel(o.category)}</small></td>
      <td><span className={'badge '+(o.enabled?'paid':'failed')}>
-      {o.enabled?'Enabled':'Disabled'}</span></td>
+      {!isOptionSetup(o)?'আগে setup করুন':o.enabled?'Enabled':'Disabled'}</span></td>
      <td><button type="button" role="switch" aria-checked={o.enabled}
        aria-label={o.name+(o.enabled?' disable করুন':' enable করুন')}
-       className={'toggle'+(o.enabled?' on':'')} disabled={saving} onClick={()=>toggle(o)}/></td>
+       className={'toggle'+(o.enabled&&isOptionSetup(o)?' on':'')} disabled={saving||(!o.enabled&&!isOptionSetup(o))} title={!isOptionSetup(o)?'আগে setup করুন':''} onClick={()=>toggle(o)}/></td>
      <td><span style={{display:'flex',gap:6}}>
        <button type="button" className="btn ghost sm" aria-label={o.name+' উপরে'} onClick={()=>move(o,-1)}>↑</button>
        <button type="button" className="btn ghost sm" aria-label={o.name+' নিচে'} onClick={()=>move(o,1)}>↓</button>

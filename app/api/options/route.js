@@ -1,6 +1,6 @@
 import {getOptions,replaceOptions,dbMode} from '../../../lib/server/store';
 import {currentUser,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../lib/server/auth';
-import {validateOption,DEFAULT_OPTIONS} from '../../../lib/options';
+import {validateOption,DEFAULT_OPTIONS,isOptionSetup} from '../../../lib/options';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 // Public read: checkout (any device/customer) sees exactly these options.
 export async function GET(){
@@ -28,7 +28,7 @@ export async function PUT(req){
   seen.add(id);
   const builtIn=DEFAULT_OPTIONS.some(d=>d.id===id);
   clean.push({id,name:v.value.name,category:v.value.category,color:v.value.color,
-   initials:v.value.initials,enabled:raw.enabled!==false,custom:!builtIn,account:v.value.account,instructions:v.value.instructions,qrImage:v.value.qrImage,iconImage:v.value.iconImage});
+   initials:v.value.initials,enabled:raw.enabled===true&&isOptionSetup({...v.value,id}),custom:!builtIn,account:v.value.account,instructions:v.value.instructions,qrImage:v.value.qrImage,iconImage:v.value.iconImage});
  }
  const options=await replaceOptions(clean);
  return json({ok:true,mode:dbMode(),options,
