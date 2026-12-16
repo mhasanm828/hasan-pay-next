@@ -89,3 +89,17 @@ test('refresh stays on same admin page + Hasan Pay zoom loading', async () => {
   assert.match(admin,/hp-admin-tab/); assert.match(admin,/location\.hash/);
   assert.match(css,/@keyframes hp-zoom/); assert.match(loading,/hp-loading-logo/);
 });
+test('checkout hides empty category tabs, key info prominent on top', async () => {
+  const {visibleCategories} = await import('../lib/options.js');
+  const mobileOnly=[{id:'bkash',category:'mobile'},{id:'nagad',category:'mobile'}];
+  assert.deepEqual(visibleCategories(mobileOnly),[['mobile','Mobile Banking']]);
+  assert.deepEqual(visibleCategories([]),[]);
+  const mixed=[...mobileOnly,{id:'nexuspay',category:'net'}];
+  assert.deepEqual(visibleCategories(mixed).map(c=>c[0]),['mobile','net']);
+  const {readFile} = await import('node:fs/promises');
+  const page = await readFile(new URL('../app/checkout/page.js', import.meta.url), 'utf8');
+  assert.match(page,/visibleCategories\(options\)/);
+  assert.match(page,/pay-keyinfo/);
+  // key info block comes before the tabs/grid
+  assert.ok(page.indexOf('pay-keyinfo') < page.indexOf('pay-tabs'));
+});

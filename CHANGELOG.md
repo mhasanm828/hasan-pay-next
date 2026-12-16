@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.2
+- Checkout: খালি category tab (Card/Net/More-এ enabled option না থাকলে) hide — customer খালি tab-এ গিয়ে confuse হবে না, নিচে অন্য category-র option-ও দেখাবে না; একটাই category থাকলে tab bar-ই নেই
+- Number + Amount + Reference checkout-এর উপরে বড় prominent card-এ (প্রতিটার Copy button সহ), steps-এর নিচের duplicate copy button বাদ
+
 ## 2.6.1
 - Reference short: নামের শেষ অংশ + পুরো registration, space ছাড়া (Hasan21223052045)
 - Net Banking fix: NexusPay/bank account Net Banking tab-এই দেখাবে (পুরনো saved 'mobile' category read-এ ঠিক হয়), সব tab clickable
