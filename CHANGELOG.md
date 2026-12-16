@@ -1,4 +1,6 @@
 # Changelog
+## 2.4.0 — Compact mobile-first
+- Phone-এ সব compact: ছোট font/padding/card, checkout method grid 3 column, admin stat 2 column, এক screen-এ বেশি তথ্য
 ## 2.3.0 — Method fee + QR upload
 - প্রতিটা payment method-এ admin থেকে Fee % + Fixed fee (৳) set করা যাবে (row-তেই input + Save, Edit form-এও)
 - Checkout-এ method select করলেই total auto update: Amount + Fee = মোট দিতে হবে breakdown, header/steps/Copy/Submit সব total অনুযায়ী
