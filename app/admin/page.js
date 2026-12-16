@@ -13,12 +13,61 @@ const MENU=[
  ['links','link','Payment Links'],['invoices','doc','Invoices'],
  ['gateways','plug','Payment Options'],['brands','tag','Brands'],
  ['customers','users','Customers'],['reports','chart','Reports'],
- ['settings','gear','Settings'],
+ ['integration','link','Integration'],['settings','gear','Settings'],
 ];
 const TITLES={dashboard:'আজকের পেমেন্টের সারসংক্ষেপ',transactions:'সব লেনদেন এক জায়গায়',
  links:'লিংক বানিয়ে পেমেন্ট নিন',invoices:'ইনভয়েস ও পেমেন্ট ট্র্যাকিং',
  gateways:'Payment option যোগ, enable বা disable করুন',brands:'একাধিক ব্যবসার আলাদা হিসাব',
- customers:'কাস্টমার তালিকা',reports:'আয়ের রিপোর্ট',settings:'Merchant, support ও return URL সেটিংস'};
+ customers:'কাস্টমার তালিকা',reports:'আয়ের রিপোর্ট',integration:'অন্য ওয়েবসাইটে Hasan Pay যোগ করুন — copy-paste code',settings:'Merchant, support ও return URL সেটিংস'};
+
+
+function Integration({gen,setGen}){
+ const [copied,setCopied]=useState('');
+ const origin=typeof window!=='undefined'?window.location.origin:'https://hasan-pay-next.vercel.app';
+ const qs=new URLSearchParams({amount:gen.amount||'0',orderId:gen.orderId||'ORDER-1',
+  merchant:gen.merchant||'My Shop',returnUrl:gen.returnUrl||'',cancelUrl:gen.cancelUrl||''}).toString();
+ const link=origin+'/checkout?'+qs;
+ const html='<a href="'+link+'" style="display:inline-block;background:#0a9d58;color:#fff;padding:14px 28px;border-radius:12px;font-weight:700;text-decoration:none">💳 এখনই পেমেন্ট করুন — ৳'+(gen.amount||'0')+'</a>';
+ const js='// Form submit-এর পর customer-কে Hasan Pay checkout-এ পাঠান\n'
+  +'const amount = '+(gen.amount||'0')+'; // আপনার form থেকে নিন\n'
+  +'const orderId = "'+(gen.orderId||'ORDER-1')+'"; // registration / order নম্বর\n'
+  +'location.href = "'+origin+'/checkout?amount=" + amount\n'
+  +'  + "&orderId=" + encodeURIComponent(orderId)\n'
+  +'  + "&merchant='+encodeURIComponent(gen.merchant||'My Shop')+'"\n'
+  +'  + "&returnUrl='+encodeURIComponent(gen.returnUrl||'')+'"\n'
+  +'  + "&cancelUrl='+encodeURIComponent(gen.cancelUrl||'')+'";';
+ async function copy(text,key){try{await navigator.clipboard.writeText(text);setCopied(key);}catch{prompt('Copy করুন:',text);}}
+ const F=({k,label,ph})=> (<><label htmlFor={'gen-'+k}>{label}</label>
+  <input id={'gen-'+k} value={gen[k]} placeholder={ph}
+   onChange={e=>setGen({...gen,[k]:e.target.value})}/></>);
+ return(<div className="grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',alignItems:'start'}}>
+  <div className="card"><h3 style={{marginTop:0}}>১) তথ্য বসান</h3>
+   <p style={{color:'#5b6b7c',marginTop:0}}>নিচের ঘরগুলো বদলালেই ডান পাশের link/code নিজে নিজে তৈরি হয়ে যাবে।</p>
+   <F k="amount" label="Amount — কত টাকা নেবেন (৳)" ph="999"/>
+   <F k="orderId" label="Order ID — registration / order নম্বর" ph="REG-1001"/>
+   <F k="merchant" label="Merchant — আপনার ওয়েবসাইটের নাম" ph="BMC Marketing Fest"/>
+   <F k="returnUrl" label="Return URL — পেমেন্ট শেষে যেখানে ফিরবে" ph="https://example.com/payment-return"/>
+   <F k="cancelUrl" label="Cancel URL — বাতিল করলে যেখানে ফিরবে" ph="https://example.com/register"/>
+  </div>
+  <div>
+   <div className="card" style={{marginBottom:16}}><h3 style={{marginTop:0}}>২) Payment Link (সরাসরি পাঠান)</h3>
+    <code className="code-block">{link}</code>
+    <span style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+     <button type="button" className="btn" onClick={()=>copy(link,'link')}>{copied==='link'?'Copied ✓':'Link Copy করুন'}</button>
+     <a className="btn ghost" href={link} target="_blank" rel="noreferrer">Checkout দেখুন</a></span>
+   </div>
+   <div className="card" style={{marginBottom:16}}><h3 style={{marginTop:0}}>৩) Website-এ বাটন (HTML copy-paste)</h3>
+    <code className="code-block">{html}</code>
+    <button type="button" className="btn" onClick={()=>copy(html,'html')}>{copied==='html'?'Copied ✓':'HTML Copy করুন'}</button>
+   </div>
+   <div className="card"><h3 style={{marginTop:0}}>৪) Form থেকে redirect (JavaScript)</h3>
+    <p style={{color:'#5b6b7c',marginTop:0}}>Marketing Fest-এর মতো form-এর জন্য: form জমা হলে এই code customer-কে Hasan Pay-তে পাঠাবে, পেমেন্ট শেষে Return URL-এ ফিরে আসবে।</p>
+    <code className="code-block">{js}</code>
+    <button type="button" className="btn" onClick={()=>copy(js,'js')}>{copied==='js'?'Copied ✓':'Code Copy করুন'}</button>
+   </div>
+  </div>
+ </div>);
+}
 
 export default function Admin(){
  const router=useRouter();
@@ -34,12 +83,21 @@ export default function Admin(){
    try{const r=await fetch('/api/admin/payments',{cache:'no-store'});
     const d=await r.json(); if(r.ok)setPayments(d.payments||[]);}catch{}
    setAuthChecked(true);})();},[router]);
+ const [txMsg,setTxMsg]=useState(null);
  async function markPayment(id,action){
-  const r=await fetch('/api/admin/payments/'+id,{method:'PATCH',
-   headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
-  const d=await r.json().catch(()=>({}));
-  if(r.ok&&d.payment)setPayments(ps=>ps.map(x=>x.id===id?d.payment:x));
-  else alert(d.message||'Status বদলানো যায়নি');
+  const next={verify:'verified',reject:'rejected',pending:'pending'}[action];
+  setPayments(ps=>ps.map(x=>x.id===id?{...x,status:next}:x)); // dashboard count সঙ্গে সঙ্গে বদলাবে
+  try{
+   const r=await fetch('/api/admin/payments/'+id,{method:'PATCH',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
+   const d=await r.json().catch(()=>({}));
+   if(r.ok&&d.payment){setPayments(ps=>ps.map(x=>x.id===id?d.payment:x));
+    setTxMsg({ok:true,text:d.message||'Status update হয়েছে'});}
+   else throw new Error(d.message||'Status বদলানো যায়নি');
+  }catch(e){setTxMsg({ok:false,text:e.message});
+   try{const r=await fetch('/api/admin/payments',{cache:'no-store'});
+    const d=await r.json(); if(r.ok)setPayments(d.payments||[]);}catch{}}
+  setTimeout(()=>setTxMsg(null),4000);
  }
  async function logout(){await logoutApi(); router.push('/login'); router.refresh();}
  const [tab,setTab]=useState('dashboard'); const [menuOpen,setMenuOpen]=useState(false);
@@ -48,6 +106,7 @@ export default function Admin(){
  const [form,setForm]=useState({name:'',amount:''});
  const [query,setQuery]=useState(''); const [status,setStatus]=useState('all');
  const [copied,setCopied]=useState(''); const [formErr,setFormErr]=useState(''); const [hookMsg,setHookMsg]=useState(null);
+ const [gen,setGen]=useState({amount:'999',orderId:'REG-1001',merchant:'BMC Marketing Fest',returnUrl:'https://marketing-fest.bmcollege.site/payment-return',cancelUrl:'https://marketing-fest.bmcollege.site/register'});
  const [site,setSite]=useState({merchantName:'',supportPhone:'',supportEmail:'',defaultReturnUrl:''});
  async function saveSite(){
   const r=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},
@@ -76,26 +135,34 @@ export default function Admin(){
    .toLowerCase().includes(query.toLowerCase()))),[payments,query,status]);
  const current=MENU.find(m=>m[0]===tab);
 
- function TxTable({rows=payments.slice(0,10),title='সাম্প্রতিক Transactions',actions=false}){
+ function TxTable({rows=payments.slice(0,10),title='সাম্প্রতিক Transactions'}){
   const badge=st=>st==='verified'?'paid':st==='rejected'?'failed':'pending';
+  const label=st=>st==='verified'?'✅ Received':st==='rejected'?'❌ Failed':'⏳ Pending';
   return(<div className="card"><h3 style={{marginTop:0}}>{title}</h3>
-   <p style={{color:'#5b6b7c',fontSize:14,marginTop:0}}>Checkout থেকে জমা হওয়া
-    পেমেন্ট (pending)। Verify/confirm মূল ওয়েবসাইটের কাজ — এখানে status
-    চিহ্নিত করা ঐচ্ছিক।</p>
-   <div style={{overflowX:'auto'}}><table>
-    <thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Method</th><th>TrxID</th><th>Status</th>{actions&&<th>Action (optional)</th>}</tr></thead>
-    <tbody>{rows.map(t=>(<tr key={t.id}>
-     <td><code>{t.orderId}</code></td>
-     <td>{t.customerName||'—'}<br/><small style={{color:'#5b6b7c'}}>{t.customerPhone||''}</small></td>
-     <td><b>৳{t.amount.toLocaleString()}</b></td>
-     <td className="method" style={{color:METHOD_COLOR[t.method]}}>{t.method}</td><td>{t.trxid}</td>
-     <td><span className={'badge '+badge(t.status)}>{t.status}</span></td>
-     {actions&&<td><span style={{display:'flex',gap:6}}>
-      {t.status!=='verified'&&<button type="button" className="btn ghost sm" onClick={()=>markPayment(t.id,'verify')}>Mark verified</button>}
-      {t.status!=='rejected'&&<button type="button" className="btn ghost sm" onClick={()=>markPayment(t.id,'reject')}>Reject</button>}
-     </span></td>}</tr>))}
-     {rows.length===0&&<tr><td colSpan={actions?7:6}><div className="empty"><b>এখনো কোনো পেমেন্ট জমা হয়নি</b><br/>Checkout থেকে submit হলে এখানে pending হিসেবে আসবে।</div></td></tr>}
-    </tbody></table></div></div>);
+   <p style={{color:'#5b6b7c',fontSize:14,marginTop:0}}>টাকা পেলে
+    <b> ✅ Received</b>, না পেলে <b>❌ Failed</b> চাপুন — এক tap-এই
+    status বদলে যাবে, Dashboard-এর হিসাবও সঙ্গে সঙ্গে update হবে।</p>
+   {rows.length===0&&<div className="empty"><b>এখনো কোনো পেমেন্ট জমা হয়নি</b><br/>Checkout থেকে submit হলে এখানে Pending হিসেবে আসবে।</div>}
+   {rows.map(t=>(<div key={t.id} className="tx-card">
+     <div className="tx-head">
+      <span><b>৳{t.amount.toLocaleString()}</b> · <span className="method" style={{color:METHOD_COLOR[t.method]}}>{t.method}</span></span>
+      <span className={'badge '+badge(t.status)}>{label(t.status)}</span>
+     </div>
+     <div className="tx-meta">
+      <span>Order: <code>{t.orderId}</code></span>
+      <span>TrxID: <code>{t.trxid}</code></span>
+      {t.customerName&&<span>{t.customerName}{t.customerPhone?' · '+t.customerPhone:''}</span>}
+     </div>
+     <div className="tx-actions" role="group" aria-label="Payment status বদলান">
+      <button type="button" className={'tx-btn ok'+(t.status==='verified'?' on':'')}
+       onClick={()=>markPayment(t.id,'verify')}>✅ Received</button>
+      <button type="button" className={'tx-btn bad'+(t.status==='rejected'?' on':'')}
+       onClick={()=>markPayment(t.id,'reject')}>❌ Failed</button>
+      <button type="button" className={'tx-btn wait'+(t.status==='pending'?' on':'')}
+       onClick={()=>markPayment(t.id,'pending')}>⏳ Pending</button>
+     </div>
+    </div>))}
+  </div>);
  }
 
  if(!authChecked)return(<main id="main" className="center-page">
@@ -144,6 +211,7 @@ export default function Admin(){
      <span className="badge paid">Database ✓</span></span>
    </div>
 
+   {txMsg&&<div className={'toast '+(txMsg.ok?'ok':'bad')} role="status">{txMsg.text}</div>}
    {tab==='dashboard'&&<>
     <div className="stat-grid">
      <div className="card stat"><div className="ic"><Icon n="wallet"/></div>
@@ -175,7 +243,7 @@ export default function Admin(){
       <option value="pending">Pending</option><option value="rejected">Rejected</option>
      </select>
     </div>
-    <p role="status" style={{color:'#5b6b7c',margin:'0 0 10px'}}>{filtered.length}টি লেনদেন দেখাচ্ছে</p><TxTable rows={filtered} title="Transactions" actions/>
+    <p role="status" style={{color:'#5b6b7c',margin:'0 0 10px'}}>{filtered.length}টি লেনদেন দেখাচ্ছে</p><TxTable rows={filtered} title="Transactions"/>
    </>}
 
    {tab==='links'&&<div className="grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',alignItems:'start'}}>
@@ -243,27 +311,29 @@ export default function Admin(){
       <span style={{width:90,color:'#5b6b7c'}}>৳{w.sum.toLocaleString()}</span></div>))}
    </div>}
 
+   {tab==='integration'&&<Integration gen={gen} setGen={setGen}/>}
+
    {tab==='settings'&&<div className="card" style={{maxWidth:640}}>
-    <h3 style={{marginTop:0}}>Site Settings</h3>
+    <h3 style={{marginTop:0}}>সাইটের সেটিংস</h3>
     <p style={{color:'#5b6b7c',marginTop:0}}>এখানে বদলালে checkout-এ সঙ্গে সঙ্গে দেখাবে এবং database-এ সেভ থাকবে।</p>
-    <label htmlFor="set-merchant">Merchant / ব্যবসার নাম (checkout-এ দেখাবে)</label>
+    <label htmlFor="set-merchant">আপনার ব্যবসা / ওয়েবসাইটের নাম (পেমেন্ট পেজে দেখাবে)</label>
     <input id="set-merchant" value={site.merchantName} maxLength={80}
      onChange={e=>setSite({...site,merchantName:e.target.value})}
      placeholder="যেমন: BMC Marketing Fest"/>
-    <label htmlFor="set-phone">Support মোবাইল</label>
+    <label htmlFor="set-phone">সাহায্যের জন্য মোবাইল নম্বর (customer দেখবে)</label>
     <input id="set-phone" value={site.supportPhone} maxLength={20}
      onChange={e=>setSite({...site,supportPhone:e.target.value})}
      placeholder="01XXXXXXXXX"/>
-    <label htmlFor="set-email">Support email</label>
+    <label htmlFor="set-email">সাহায্যের জন্য ইমেইল</label>
     <input id="set-email" type="email" value={site.supportEmail} maxLength={120}
      onChange={e=>setSite({...site,supportEmail:e.target.value})}
      placeholder="support@example.com"/>
-    <label htmlFor="set-return">Default Return URL (মূল ওয়েবসাইট)</label>
+    <label htmlFor="set-return">পেমেন্ট শেষে customer যেখানে ফিরবে (আপনার মূল ওয়েবসাইটের লিংক)</label>
     <input id="set-return" type="url" value={site.defaultReturnUrl} maxLength={300}
      onChange={e=>setSite({...site,defaultReturnUrl:e.target.value})}
      placeholder="https://marketing-fest.bmcollege.site/payment-return"/>
     {hookMsg&&<p className={hookMsg.ok?'field-ok':'field-error'} role={hookMsg.ok?'status':'alert'}>{hookMsg.text}</p>}
-    <button type="button" className="btn" onClick={saveSite}>Save Settings</button>
+    <button type="button" className="btn" onClick={saveSite}>সেটিংস সেভ করুন</button>
     <hr style={{border:'none',borderTop:'1px solid #e3eaf2',margin:'20px 0'}}/>
     <h3>Webhook (ঐচ্ছিক)</h3>
     <p style={{color:'#5b6b7c'}}>Webhook Vercel env দিয়ে চালু হয়:

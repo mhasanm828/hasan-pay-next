@@ -1,4 +1,8 @@
 # Changelog
+## 2.2.0 — Transaction status button + Integration page
+- প্রতিটা transaction card-এ বড় ✅ Received / ❌ Failed / ⏳ Pending button, এক tap-এ update, Dashboard count সঙ্গে সঙ্গে বদলায়
+- নতুন Integration page: amount/orderId/returnUrl বসালেই payment link, HTML বাটন ও JavaScript redirect code copy-paste (Marketing Fest example সহ)
+- Settings-এ সহজ Bangla label
 ## 2.1.0 — আসল brand logo + bKash Merchant + mobile menu
 - Ball/letter icon বাদ: প্রতিটা method-এ আসল brand logo (official site/Wikimedia থেকে bundle, public/icons)
 - bKash আর bKash Merchant আলাদা option; Merchant-এ Payment steps (Send Money নয়)
