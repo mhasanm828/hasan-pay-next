@@ -1,4 +1,14 @@
 # Changelog
+## 2.0.4 — নাম্বার বসানো সহজ
+- Admin Payment Options-এর প্রতিটা row-তেই বড় 'নাম্বার / Account' input + Save — Edit খুঁজতে হবে না
+## 2.0.3 — Brand icons + no layout shift
+- প্রতিটা payment method-এ bundled brand icon (public/icons/*.svg) checkout+admin-এ; admin থেকে icon বদলালে সেটাই দেখাবে
+- Save/processing/success/error এখন fixed toast overlay — options নিচে নামবে না, layout shift zero
+## 2.0.2 — Payment option save fix
+- Save আর "processing"-এ আটকে থাকবে না: 20s timeout + স্পষ্ট error/success
+- Server: delete + অনেক insert-এর বদলে এক transaction (দ্রুত, atomic)
+- QR/icon upload auto-shrink (512px) — mobile internet-এ save দ্রুত
+- Save চলার সময় button disabled, form মুছবে না server confirm না হলে
 ## 2.0.1 — Signup/login fix
 - Bug: signup form server-এ confirm password পাঠাত না, তাই account তৈরি
   হতো না আর login-এ 'password ভুল' দেখাত — এখন confirm পাঠায়

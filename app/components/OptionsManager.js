@@ -5,6 +5,21 @@ import {saveOptionsApi} from './options';
 import {DEFAULT_OPTIONS} from '../../lib/options';
 import {MethodIcon} from './ui';
 
+// Shrink uploaded QR/icon before saving: a 500KB phone photo becomes a
+// small image, so the save request stays fast on mobile internet.
+function readImage(file,onDone,onErr){
+ if(file.size>3000000){onErr('ছবি 3MB-এর মধ্যে হতে হবে');return;}
+ const url=URL.createObjectURL(file); const img=new Image();
+ img.onload=()=>{URL.revokeObjectURL(url);
+  const scale=Math.min(1,512/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(img.width*scale));
+  c.height=Math.max(1,Math.round(img.height*scale));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  onDone(c.toDataURL('image/png'));};
+ img.onerror=()=>{URL.revokeObjectURL(url);onErr('ছবিটা পড়া যায়নি');};
+ img.src=url;
+}
 export default function OptionsManager({options,setOptions}){
  const [query,setQuery]=useState(''); const [cat,setCat]=useState('all');
  const [form,setForm]=useState({id:'',name:'',category:'mobile',color:'#067647',initials:'',account:'',instructions:'',qrImage:'',iconImage:''});
@@ -14,30 +29,36 @@ export default function OptionsManager({options,setOptions}){
   o.name.toLowerCase().includes(query.toLowerCase())),[options,cat,query]);
  const enabledCount=options.filter(o=>o.enabled).length;
 
- const [saving,setSaving]=useState(false);
+ const [saving,setSaving]=useState(false); const [accounts,setAccounts]=useState({});
  async function update(next,note){
-  const prev=options; setOptions(next); setSaving(true);
-  const r=await saveOptionsApi(next); setSaving(false);
-  if(!r.ok){setOptions(prev); setMsg(r.message||'সেভ হয়নি'); return;}
-  if(Array.isArray(r.options))setOptions(r.options);
-  setMsg((note?note+' · ':'')+(r.message||'সেভ হয়েছে'));
+  if(saving)return false;
+  const prev=options; setOptions(next); setSaving(true); setMsg(''); setErr('');
+  try{
+   const r=await saveOptionsApi(next);
+   if(!r.ok){setOptions(prev); setErr(r.message||'সেভ হয়নি — আবার চেষ্টা করুন'); return false;}
+   if(Array.isArray(r.options))setOptions(r.options);
+   setMsg('✓ '+(note?note+' · ':'')+(r.message||'সেভ হয়েছে'));
+   return true;
+  }catch{setOptions(prev); setErr('সেভ হয়নি — আবার চেষ্টা করুন'); return false;}
+  finally{setSaving(false);}
  }
  function toggle(o){
   update(options.map(x=>x.id===o.id?{...x,enabled:!x.enabled}:x),
    o.name+(!o.enabled?' চালু হয়েছে — checkout-এ দেখাবে':' বন্ধ হয়েছে — checkout থেকে লুকানো'));
  }
- function submit(e){
+ async function submit(e){
   e.preventDefault();
+  if(saving)return;
   const v=validateOption(form,options);
   if(!v.ok){setErr(Object.values(v.errors)[0]);return;}
   setErr('');
-  if(form.id){
-   update(options.map(x=>x.id===form.id?{...x,...v.value,enabled:x.enabled}:x),
-    v.value.name+' আপডেট হয়েছে');
-  }else{
-   update([...options,v.value],v.value.name+' যোগ হয়েছে — checkout-এ দেখাবে');
-  }
-  setForm({id:'',name:'',category:'mobile',color:'#067647',initials:'',account:'',instructions:'',qrImage:'',iconImage:''});
+  // Keep the form filled until the server confirms, so a failed/slow
+  // save never looks like the typed number/QR just vanished.
+  const ok=form.id
+   ?await update(options.map(x=>x.id===form.id?{...x,...v.value,enabled:x.enabled}:x),
+     v.value.name+' আপডেট হয়েছে')
+   :await update([...options,v.value],v.value.name+' যোগ হয়েছে — checkout-এ দেখাবে');
+  if(ok)setForm({id:'',name:'',category:'mobile',color:'#067647',initials:'',account:'',instructions:'',qrImage:'',iconImage:''});
  }
  function edit(o){
   setForm({id:o.id,name:o.name,category:o.category,color:o.color,initials:o.initials||'',account:o.account||'',instructions:o.instructions||'',qrImage:o.qrImage||'',iconImage:o.iconImage||''});
@@ -94,10 +115,7 @@ export default function OptionsManager({options,setOptions}){
        placeholder="https://…/bkash-icon.png"/>
       <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" aria-label="Icon upload"
        onChange={e=>{const f=e.target.files?.[0]; if(!f)return;
-        if(f.size>500000){setErr('Icon image 500KB-এর মধ্যে হতে হবে');return;}
-        const r=new FileReader();
-        r.onload=()=>setForm(prev=>({...prev,iconImage:String(r.result)}));
-        r.readAsDataURL(f);}}/>
+        readImage(f,v=>setForm(prev=>({...prev,iconImage:v})),setErr);}}/>
       {form.iconImage&&<span style={{display:'flex',gap:10,alignItems:'center'}}>
        <MethodIcon option={{...form,name:form.name||'Icon'}} size={44}/>
        <button type="button" className="btn ghost sm"
@@ -109,10 +127,7 @@ export default function OptionsManager({options,setOptions}){
        placeholder="https://…/bangla-qr.png"/>
       <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="QR image upload"
        onChange={e=>{const f=e.target.files?.[0]; if(!f)return;
-        if(f.size>500000){setErr('QR image 500KB-এর মধ্যে হতে হবে');return;}
-        const r=new FileReader();
-        r.onload=()=>setForm(prev=>({...prev,qrImage:String(r.result)}));
-        r.readAsDataURL(f);}}/>
+        readImage(f,v=>setForm(prev=>({...prev,qrImage:v})),setErr);}}/>
       {form.qrImage&&<span style={{display:'flex',gap:10,alignItems:'center'}}>
        {/* eslint-disable-next-line @next/next/no-img-element */}
        <img src={form.qrImage} alt="QR preview" width={72} height={72}
@@ -126,9 +141,9 @@ export default function OptionsManager({options,setOptions}){
       <b style={{color:form.color}}>{form.name||'Preview'}</b>
      </div>
     </div>
-    {err&&<p className="field-error" role="alert">{err}</p>}
     <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
-     <button type="submit" className="btn">{form.id?'Save Changes':'Add Option'}</button>
+     <button type="submit" className="btn" disabled={saving}>
+      {saving?'সেভ হচ্ছে…':form.id?'Save Changes':'Add Option'}</button>
      {form.id&&<button type="button" className="btn ghost"
       onClick={()=>setForm({id:'',name:'',category:'mobile',color:'#067647',initials:'',account:'',instructions:'',qrImage:'',iconImage:''})}>Cancel</button>}
     </div>
@@ -153,23 +168,29 @@ export default function OptionsManager({options,setOptions}){
   </div>
   <p role="status" style={{color:'#5b6b7c',margin:'0 0 10px'}}>
    {enabledCount}টি চালু · {options.length-enabledCount}টি বন্ধ · {shown.length}টি দেখাচ্ছে</p>
-  {saving&&<p role="status" style={{color:'#5b6b7c'}}>সেভ হচ্ছে…</p>}
-  {msg&&<p className="field-ok" role="status">{msg}</p>}
 
   <div className="card"><div style={{overflowX:'auto'}}><table>
-   <thead><tr><th>Option</th><th>Category</th><th>Status</th><th>Enable / Disable</th><th>Action</th></tr></thead>
+   <thead><tr><th>Option</th><th>নাম্বার / Account</th><th>Status</th><th>Enable / Disable</th><th>Action</th></tr></thead>
    <tbody>{shown.map(o=>(
     <tr key={o.id}>
      <td><span style={{display:'flex',gap:10,alignItems:'center'}}>
       <MethodIcon option={o} size={34}/>
       <b style={{color:o.color}}>{o.name}</b>
       {o.custom&&<span className="badge pending">custom</span>}{o.account&&<small style={{color:'#5b6b7c'}}>{o.account}</small>}</span></td>
-     <td>{categoryLabel(o.category)}</td>
+     <td><span style={{display:'flex',gap:6,minWidth:230}}>
+       <input aria-label={o.name+' নাম্বার'} placeholder="নাম্বার বসান: 017XXXXXXXX"
+        style={{fontSize:16,padding:'10px 12px',minWidth:150}}
+        value={accounts[o.id]??o.account??''} maxLength={30}
+        onChange={e=>setAccounts(a=>({...a,[o.id]:e.target.value}))}/>
+       <button type="button" className="btn sm" disabled={saving}
+        onClick={()=>update(options.map(x=>x.id===o.id?{...x,account:(accounts[o.id]??o.account??'').trim()}:x),
+         o.name+'-এর নাম্বার সেভ হয়েছে')}>{saving?'…':'Save'}</button>
+      </span><small style={{color:'#5b6b7c'}}>{categoryLabel(o.category)}</small></td>
      <td><span className={'badge '+(o.enabled?'paid':'failed')}>
       {o.enabled?'Enabled':'Disabled'}</span></td>
      <td><button type="button" role="switch" aria-checked={o.enabled}
        aria-label={o.name+(o.enabled?' disable করুন':' enable করুন')}
-       className={'toggle'+(o.enabled?' on':'')} onClick={()=>toggle(o)}/></td>
+       className={'toggle'+(o.enabled?' on':'')} disabled={saving} onClick={()=>toggle(o)}/></td>
      <td><span style={{display:'flex',gap:6}}>
        <button type="button" className="btn ghost sm" aria-label={o.name+' উপরে'} onClick={()=>move(o,-1)}>↑</button>
        <button type="button" className="btn ghost sm" aria-label={o.name+' নিচে'} onClick={()=>move(o,1)}>↓</button>
@@ -181,5 +202,11 @@ export default function OptionsManager({options,setOptions}){
      <div className="empty"><b>কোনো option মেলেনি</b><br/>Search বা filter বদলে দেখুন।</div>
     </td></tr>}
    </tbody></table></div></div>
+  {(saving||msg||err)&&<div role={err?'alert':'status'} style={{
+    position:'fixed',left:'50%',bottom:22,transform:'translateX(-50%)',
+    zIndex:9999,maxWidth:'min(92vw,520px)',padding:'12px 18px',borderRadius:14,
+    background:err?'#b42318':saving?'#344054':'#067647',color:'#fff',
+    fontWeight:700,boxShadow:'0 12px 32px rgba(0,0,0,.28)',textAlign:'center'}}>
+   {saving?'সেভ হচ্ছে… একটু অপেক্ষা করুন':err||msg}</div>}
  </>);
 }

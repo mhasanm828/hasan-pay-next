@@ -22,10 +22,12 @@ export const METHOD_COLOR={bKash:'#e2136e',Nagad:'#e07b12',Rocket:'#8c3494',Upay
 // Brand icon for a payment method: admin-uploaded icon image if set,
 // otherwise a brand-colour badge with the method initials. Official
 // logos are not bundled — admin can upload/URL the real icon.
+const BUILTIN_ICONS=new Set(['visa','mastercard','amex','bkash','nagad','rocket','upay','cellfin','mcash','tap','okwallet','pocket','pathaopay','nexuspay','brac','city','ebl','dbbl','banglaqr','gpay','applepay','paypal','sslcommerz','stripe']);
 export function MethodIcon({option,size=44}){
- if(option?.iconImage)return(
+ const src=option?.iconImage||(BUILTIN_ICONS.has(option?.id)?'/icons/'+option.id+'.svg':'');
+ if(src)return(
   // eslint-disable-next-line @next/next/no-img-element
-  <img src={option.iconImage} alt={option.name+' icon'} width={size} height={size}
+  <img src={src} alt={option.name+' icon'} width={size} height={size}
    style={{borderRadius:12,objectFit:'contain',background:'#fff',
     border:'1px solid #e3eaf2',padding:4,boxSizing:'border-box'}}/>);
  return(<span className="pay-badge" aria-hidden="true"

@@ -13,10 +13,19 @@ export async function fetchOptions(){
  }catch{return {options:[],mode:'setup-required',error:'সার্ভারে সংযোগ হয়নি'};}
 }
 export async function saveOptionsApi(options){
+ // Hard timeout: never sit on "সেভ হচ্ছে…" forever. On timeout the admin
+ // gets a clear message and can retry; the server save is atomic.
+ const ctrl=new AbortController();
+ const timer=setTimeout(()=>ctrl.abort(),20000);
  try{
-  const r=await fetch('/api/options',{method:'PUT',
+  const r=await fetch('/api/options',{method:'PUT',signal:ctrl.signal,
    headers:{'Content-Type':'application/json'},body:JSON.stringify({options})});
   const d=await r.json().catch(()=>({}));
+  if(!r.ok&&!d.message)d.message='সেভ হয়নি (সার্ভার '+r.status+') — আবার চেষ্টা করুন';
   return {status:r.status,...d};
- }catch{return {ok:false,message:'সার্ভারে সংযোগ হয়নি'};}
+ }catch(e){
+  return {ok:false,message:e?.name==='AbortError'
+   ?'সেভ হতে বেশি সময় লাগছে — ইন্টারনেট দেখে আবার চেষ্টা করুন'
+   :'সার্ভারে সংযোগ হয়নি — আবার চেষ্টা করুন'};
+ }finally{clearTimeout(timer);}
 }

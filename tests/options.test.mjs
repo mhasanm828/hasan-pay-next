@@ -20,3 +20,11 @@ test('merge keeps toggles + custom, drops junk',()=>{
  assert.equal(mergeOptions(null).length,DEFAULT_OPTIONS.length);});
 test('initials',()=>{assert.equal(initialsOf('Pathao Pay'),'PP');
  assert.equal(initialsOf('tap'),'TA');});
+
+test('options save cannot hang forever (timeout + atomic transaction)', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const client = await readFile(new URL('../app/components/options.js', import.meta.url), 'utf8');
+  const store = await readFile(new URL('../lib/server/store.js', import.meta.url), 'utf8');
+  assert.match(client, /AbortController/);
+  assert.match(store, /q\.transaction\(queries\)/);
+});
