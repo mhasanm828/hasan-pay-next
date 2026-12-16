@@ -162,7 +162,11 @@ button.side-link{width:100%;text-align:left;background:none;border:0;cursor:poin
 .pay-banner{display:flex;align-items:center;gap:18px;background:linear-gradient(120deg,var(--navy),#0a2e22);color:#fff;border-radius:16px;padding:18px 20px;margin:16px 0}
 .pay-banner p{color:#c6d5e6;margin:5px 0 0;font-size:14px}
 .pay-banner small{color:#9fb4c9;text-align:center}
-.pay-copybox{display:grid;gap:8px;margin:0 0 12px}
+.pay-copybox{display:grid;gap:7px;margin:0 0 12px}
+.pay-copypair{display:grid;grid-template-columns:1fr 1.4fr;gap:7px}
+.pay-copyrow.sm{padding:7px 9px;border-radius:10px}
+.pay-copyrow.sm b{font-size:15px}
+.pay-copyrow.sm .btn{padding:5px 9px;font-size:12px}
 .pay-copyrow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#eef6ff;border:1.5px solid #bcd8f5;border-radius:12px;padding:9px 12px}
 .pay-copyrow span{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;min-width:0}
 .pay-copyrow b{display:block;font-size:19px;color:var(--navy);word-break:break-all;line-height:1.25;text-transform:none;letter-spacing:0}
@@ -241,8 +245,10 @@ button.side-link{width:100%;text-align:left;background:none;border:0;cursor:poin
  .pay-testbar{padding:8px 10px;font-size:12.5px;border-radius:10px}
  .pay-banner{gap:11px;padding:12px 13px;margin:11px 0;border-radius:12px}
  .pay-banner p{font-size:13px}
- .pay-copyrow{padding:8px 10px}
- .pay-copyrow b{font-size:17px}
+ .pay-copyrow{padding:7px 9px}
+ .pay-copyrow b{font-size:16px}
+ .pay-copyrow.sm b{font-size:13.5px}
+ .pay-copypair{grid-template-columns:1fr 1.35fr;gap:6px}
  .pay-tabs{gap:6px;margin:4px 0 11px}
  .pay-tabs button{min-width:0;padding:8px 4px;font-size:12.5px;border-radius:9px}
  .pay-grid{grid-template-columns:repeat(3,1fr);gap:8px}

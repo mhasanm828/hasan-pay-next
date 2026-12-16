@@ -214,17 +214,19 @@ function Inner(){
       <span>{method.name} নম্বর<b>{method.account}</b></span>
       <button type="button" className="btn ghost sm"
        onClick={()=>copyText(method.account,'num')}>
-       {copied==='num'?'Copied ✓':'নম্বর Copy'}</button></div>}
-     <div className="pay-copyrow">
-      <span>Amount{calc.fee>0?' (fee সহ মোট)':''}<b>৳{calc.total.toLocaleString()}</b></span>
-      <button type="button" className="btn ghost sm"
-       onClick={()=>copyText(String(calc.total),'amt')}>
-       {copied==='amt'?'Copied ✓':'Amount Copy'}</button></div>
-     {reference&&<div className="pay-copyrow">
-      <span>Reference<b>{reference}</b></span>
-      <button type="button" className="btn ghost sm"
-       onClick={()=>copyText(reference,'ref')}>
-       {copied==='ref'?'Copied ✓':'Reference Copy'}</button></div>}
+       {copied==='num'?'Copied ✓':'Copy'}</button></div>}
+     <div className="pay-copypair">
+      <div className="pay-copyrow sm">
+       <span>Amount{calc.fee>0?' (fee সহ)':''}<b>৳{calc.total.toLocaleString()}</b></span>
+       <button type="button" className="btn ghost sm"
+        onClick={()=>copyText(String(calc.total),'amt')}>
+        {copied==='amt'?'✓':'Copy'}</button></div>
+      {reference&&<div className="pay-copyrow sm">
+       <span>Reference<b>{reference}</b></span>
+       <button type="button" className="btn ghost sm"
+        onClick={()=>copyText(reference,'ref')}>
+        {copied==='ref'?'✓':'Copy'}</button></div>}
+     </div>
     </div>
     <p style={{margin:'0 0 10px'}}><small style={{color:'#5b6b7c'}}>
      ⚠️ PIN/OTP শুধু নিজের app-এ দেবেন — Hasan Pay কখনো PIN/OTP চায় না।</small></p>

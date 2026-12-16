@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.7.5
+- Checkout copy box compact: Amount + Reference ছোট করে পাশাপাশি, Copy button ছোট — ফোনে সব তথ্য একসাথে দেখা যায়
+
 ## 2.7.4
 - Merchant logo upload fix: SVG logo (width/height ছাড়া) দিলে "Logo ছবিটা পড়া যায়নি" আসত — এখন SVG সরাসরি নেয়, PNG/JPG/WebP createImageBitmap/FileReader দিয়ে পড়ে, যেকোনো standard ছবি চলবে
 
