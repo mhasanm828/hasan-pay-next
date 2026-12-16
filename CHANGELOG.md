@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.9.7
+- QR upload: সব image format + raw fallback (পড়া যায়নি fix)
+
 ## 2.9.6
 - QR ছবি 1024px sharp (smoothing off) — scan resolution ঠিক থাকবে
 

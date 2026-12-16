@@ -33,7 +33,15 @@ async function readImage(file,onDone,onErr){
   await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=dataUrl;});
   done(img.naturalWidth||img.width,img.naturalHeight||img.height,
    (ctx,w,h)=>ctx.drawImage(img,0,0,w,h));
- }catch{ onErr('ছবিটা পড়া যায়নি — PNG বা JPG ছবি দিয়ে আবার চেষ্টা করুন'); }
+ }catch{
+  // Last resort: store the raw file as-is (small QR downloads).
+  try{
+   const raw=await new Promise((res,rej)=>{const r=new FileReader();
+    r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file);});
+   if(typeof raw==='string'&&raw.startsWith('data:image/')&&raw.length<700000){onDone(raw);return;}
+  }catch{}
+  onErr('ছবিটা পড়া যায়নি — screenshot নিয়ে PNG/JPG হিসেবে আবার দাও');
+ }
 }
 export default function OptionsManager({options,setOptions}){
  const [query,setQuery]=useState(''); const [cat,setCat]=useState('all');
@@ -150,7 +158,7 @@ export default function OptionsManager({options,setOptions}){
       <input id="opt-qr" value={form.qrImage.startsWith('data:')?'':form.qrImage} maxLength={500}
        onChange={e=>setForm({...form,qrImage:e.target.value})}
        placeholder="https://…/bangla-qr.png"/>
-      <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="QR image upload"
+      <input type="file" accept="image/*,.svg" aria-label="QR image upload"
        onChange={e=>{const f=e.target.files?.[0]; if(!f)return;
         readImage(f,v=>setForm(prev=>({...prev,qrImage:v})),setErr);}}/>
       {form.qrImage&&<span style={{display:'flex',gap:10,alignItems:'center'}}>
@@ -244,7 +252,7 @@ export default function OptionsManager({options,setOptions}){
        :<small style={{color:'#b42318',fontWeight:700}}>{o.id==='banglaqr'?'Bangla QR এখনো বসানো হয়নি':'QR বসানো হয়নি'}</small>}
        <label className="btn ghost sm" style={{cursor:'pointer',margin:0}}>
         {o.id==='banglaqr'?'📷 Bangla QR ছবি Upload করুন':'QR ছবি Upload'}
-        <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only"
+        <input type="file" accept="image/*,.svg" className="sr-only"
          aria-label={o.name+' QR upload'} disabled={saving}
          onChange={e=>{const f=e.target.files?.[0]; e.target.value=''; if(!f)return;
           readImage(f,v=>update(options.map(x=>x.id===o.id?{...x,qrImage:v,enabled:true}:x),
