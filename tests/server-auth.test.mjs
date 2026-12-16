@@ -10,3 +10,8 @@ test('scrypt hash verifies only correct password',async()=>{
 test('same password hashes differ (random salt)',async()=>{
  assert.notEqual(await hashPassword('Secret123'),await hashPassword('Secret123'));
 });
+import {readFileSync} from 'node:fs';
+test('signup client sends confirm password to server',()=>{
+ const src=readFileSync(new URL('../app/components/auth.js',import.meta.url),'utf8');
+ assert.match(src,/confirm:password/);
+});

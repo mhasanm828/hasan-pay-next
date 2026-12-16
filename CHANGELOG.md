@@ -1,4 +1,8 @@
 # Changelog
+## 2.0.1 — Signup/login fix
+- Bug: signup form server-এ confirm password পাঠাত না, তাই account তৈরি
+  হতো না আর login-এ 'password ভুল' দেখাত — এখন confirm পাঠায়
+- Login: account না থাকলে স্পষ্ট বার্তা 'আগে Sign Up করুন'
 ## 2.0.0 — সব demo সরানো, শুধু আসল database
 - Demo account, demo data/banner/placeholder, ভুয়া transaction/customer/
   invoice/report, test TrxID — সব সরানো হয়েছে

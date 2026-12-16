@@ -9,7 +9,7 @@ async function post(path,body){
   return {status:r.status,...d};
  }catch{return {ok:false,message:'সার্ভারে সংযোগ হয়নি, আবার চেষ্টা করুন'};}
 }
-export const signupApi=(fields,password)=>post('/api/auth/signup',{...fields,password,agree:true});
+export const signupApi=(fields,password)=>post('/api/auth/signup',{...fields,password,confirm:password,agree:true});
 export const loginApi=(email,password,remember)=>post('/api/auth/login',{email,password,remember});
 export const logoutApi=()=>post('/api/auth/logout');
 export async function fetchMe(){

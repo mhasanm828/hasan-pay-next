@@ -12,8 +12,9 @@ export async function POST(req){
  if(rateLimited('login:'+clientIp(req)+':'+v.value.email,10))
   return json({ok:false,code:'rate_limited',message:'অনেকবার ভুল চেষ্টা — ১৫ মিনিট পরে আবার চেষ্টা করুন'},429);
  const row=await findUserByEmail(v.value.email);
- const ok=row&&await verifyPassword(data.password,row.password_hash||row.passwordHash);
- if(!ok)return json({ok:false,code:'invalid_credentials',message:'Email বা password ভুল'},401);
+ if(!row)return json({ok:false,code:'account_not_found',message:'এই email-এ account নেই — আগে Sign Up করুন'},401);
+ const ok=await verifyPassword(data.password,row.password_hash||row.passwordHash);
+ if(!ok)return json({ok:false,code:'invalid_credentials',message:'Password ভুল — আবার চেষ্টা করুন'},401);
  const cookie=await startSession(row.id,!!data.remember,req);
  return json({ok:true,user:publicUser(row),mode:dbMode(),message:'লগইন সফল'},200,{'Set-Cookie':cookie});
  }catch(e){return databaseErrorResponse(e);}
