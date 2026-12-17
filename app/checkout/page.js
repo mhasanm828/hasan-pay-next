@@ -30,14 +30,15 @@ function Inner(){
  const [method,setMethod]=useState(null);
  const [trxid,setTrxid]=useState('');
  const [msg,setMsg]=useState(null);
- const [busy,setBusy]=useState(false);
+ const [busy,setBusy]=useState(false); const [loading,setLoading]=useState(true);
  const [pending,setPending]=useState(null); const [count,setCount]=useState(5);
 
  useEffect(()=>{(async()=>{
   if(!mid){
    setSetupError('Merchant ID (mid) নেই — এই পেমেন্ট link অসম্পূর্ণ। মূল ওয়েবসাইট থেকে সঠিক link-এ আবার আসুন (link-এ ?mid=HP-XXXXXXXXXX থাকতে হবে)।');
-   return;
+   setLoading(false); return;
   }
+  const settingsP=fetch('/api/settings?mid='+encodeURIComponent(mid),{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
   const {options:all,merchant:mInfo,error:optError}=await fetchOptions(mid);
   if(optError)setSetupError(optError);
   const enabled=all.map(normalizeOptionCategory).filter(o=>o.enabled&&(o.account||o.qrImage));
@@ -47,15 +48,14 @@ function Inner(){
   // Merchant নাম/logo/support সবসময় সর্বশেষ Settings থেকে (no-store):
   // পুরনো link-এর &merchant= snapshot বা signup-এর business নাম
   // Settings-কে override করতে পারবে না।
-  try{const r=await fetch('/api/settings?mid='+encodeURIComponent(mid),{cache:'no-store'});
-   const d=await r.json();
+  try{const d=await settingsP; if(!d)throw new Error('settings');
    const disp=resolveMerchantDisplay({settings:d.settings,
     business:d.merchant?.business||mInfo?.business,merchantParam});
    setMerchant(disp.name); setMerchantLogo(disp.logo); setSupport(disp.support);
    if(d.settings?.defaultReturnUrl&&!returnUrl)setReturnUrl(d.settings.defaultReturnUrl);
   }catch{const disp=resolveMerchantDisplay({business:mInfo?.business,merchantParam});
    setMerchant(disp.name);}
- })();},[]);
+ setLoading(false); })();},[]);
 
  useEffect(()=>{ // pending page: countdown, then back to main website
   if(!pending?.redirectUrl)return;
@@ -122,9 +122,7 @@ function Inner(){
     <div className="pay-amount"><span>Payable{calc.fee>0?' (fee সহ)':''}</span>
      <b>৳{calc.total.toLocaleString()}</b></div>
    </div>
-   <p className="pay-testbar" role="note">
-    এখানে কার্ড নম্বর, PIN, OTP বা password কখনো চাওয়া হয় না —
-    নিজের app-এ পেমেন্ট করে শুধু TrxID জমা দিন।</p>
+   <p className="pay-note">নিজের app-এ পেমেন্ট করে শুধু TrxID জমা দিন। PIN/OTP এখানে দেবেন না।</p>
    {setupError&&<p className="field-error" role="alert">{setupError}</p>}
    {(!parsed.ok||!order)&&<p className="field-error" role="alert">
     Amount ও Order ID ঠিক নেই — মূল ওয়েবসাইটের ফর্ম থেকে আবার আসুন।</p>}
@@ -140,7 +138,9 @@ function Inner(){
       {label}<small>{disabled?'নেই':n}</small></button>))}
    </div>
 
-   {options.length===0?(
+   {loading?(
+    <div className="pay-loading" aria-live="polite"><span className="pay-spinner" aria-hidden="true"/>পেমেন্ট অপশন লোড হচ্ছে…</div>
+   ):options.length===0?(
     <div className="empty"><b>{!mid?'Merchant ID (mid) নেই':setupError?'পেমেন্ট option লোড হয়নি':'কোনো পেমেন্ট option চালু নেই'}</b><br/>
      {setupError||'Merchant এখনো কোনো পেমেন্ট option চালু করেনি।'}<br/><br/>
      {cancelUrl?<a className="btn sm" href={cancelUrl}>মূল ওয়েবসাইটে ফিরুন</a>
@@ -162,11 +162,7 @@ function Inner(){
     </div>)}
 
    {method&&<div className="pay-verify">
-    <div aria-live="polite" style={{background:'#f6f9fc',border:'1px solid #d7e0ea',borderRadius:12,padding:'10px 14px',margin:'0 0 12px',lineHeight:1.9}}>
-     <div style={{display:'flex',justifyContent:'space-between'}}><span>Amount</span><b>৳{calc.amount.toLocaleString()}</b></div>
-     <div style={{display:'flex',justifyContent:'space-between'}}><span>{method.name} fee{calc.feePercent?' ('+calc.feePercent+'%)':''}{calc.feeFixed?' + ৳'+calc.feeFixed.toLocaleString():''}</span><b>৳{calc.fee.toLocaleString()}</b></div>
-     <div style={{display:'flex',justifyContent:'space-between',borderTop:'1px solid #d7e0ea',fontSize:18}}><span><b>মোট দিতে হবে</b></span><b>৳{calc.total.toLocaleString()}</b></div>
-    </div>
+    <p className="pay-summary">Amount ৳{calc.amount.toLocaleString()}{calc.fee>0&&<> + fee ৳{calc.fee.toLocaleString()}</>} = <b>মোট ৳{calc.total.toLocaleString()}</b></p>
     <p style={{margin:'0 0 6px'}}><b style={{color:method.color}}>{method.name}</b>-এ
      পেমেন্ট করার ধাপসমূহ:</p>
     {(method.id==='banglaqr'||/qr/i.test(method.name))&&(
@@ -176,13 +172,7 @@ function Inner(){
        <img src={method.qrImage||options.find(o=>o.qrImage)?.qrImage} alt="Bangla QR code" width={220} height={220}
         style={{border:'1px solid #d7e0ea',borderRadius:16,background:'#fff',objectFit:'contain'}}/>
        <p style={{margin:'6px 0 0',fontWeight:700}}>Bangla QR scan করে পেমেন্ট করুন</p>
-       <ol style={{textAlign:'left',margin:'8px auto 0',paddingLeft:22,lineHeight:1.7,maxWidth:420}}>
-        <li>আপনার ব্যাংক / মোবাইল ব্যাংকিং app খুলুন, QR Scan-এ যান</li>
-        <li>উপরের QR code-টি scan করুন</li>
-        <li>Amount মিলিয়ে নিন: <b>৳{calc.total.toLocaleString()}</b></li>
-        <li>Reference-এ লিখুন: <b>{reference}</b>, নিজের PIN দিয়ে সম্পন্ন করুন</li>
-        <li>পেমেন্ট শেষে TrxID নিচে বসিয়ে Submit করুন</li>
-       </ol></>)
+</>)
       :(<div className="empty"><b>Bangla QR এখনো সেট করা হয়নি</b><br/>
         Admin Panel → Payment Options → Bangla QR থেকে QR ছবি বসান, অথবা অন্য method বেছে নিন।</div>)}
      </div>)}
@@ -209,8 +199,6 @@ function Inner(){
         {copied==='ref'?'✓':'Copy'}</button></div>}
      </div>
     </div>
-    <p style={{margin:'0 0 10px'}}><small style={{color:'#5b6b7c'}}>
-     ⚠️ PIN/OTP শুধু নিজের app-এ দেবেন — Hasan Pay কখনো PIN/OTP চায় না।</small></p>
     <label htmlFor="trxid">Transaction ID (TrxID)</label>
     <input id="trxid" value={trxid}
      onChange={e=>{setTrxid(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''));setMsg(null);}}
