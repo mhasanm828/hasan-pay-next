@@ -41,7 +41,7 @@ test('setup required before enable/live', async () => {
 test('steps differ per method + reference name+reg', async () => {
   const {instructionSteps,DEFAULT_OPTIONS} = await import('../lib/options.js');
   const get=id=>DEFAULT_OPTIONS.find(o=>o.id===id);
-  const ref='Md Hasan 21223052045';
+  const ref='Hasan21223052045';
   const bm=instructionSteps({...get('bkash-merchant'),account:'01700000000'},{amount:1024,orderId:'21223052045',reference:ref});
   const bk=instructionSteps({...get('bkash'),account:'01700000000'},{amount:1024,orderId:'21223052045',reference:ref});
   const ng=instructionSteps({...get('nagad'),account:'01700000000'},{amount:1024,orderId:'21223052045',reference:ref});
@@ -65,6 +65,9 @@ test('short reference: last name part + full registration, no space', async () =
   assert.equal(shortReference('Md Hasan Mahmud','21223052045'),'Mahmud21223052045');
   assert.equal(shortReference('','21223052045'),'21223052045');
   assert.equal(shortReference('Hasan',''),'Hasan');
+  assert.equal(shortReference('Mira Das','ST27-003'),'DasST27003'); // no hyphen
+  const {cleanReference}=await import('../lib/options.js');
+  assert.equal(cleanReference('Excellence-Store'),'ExcellenceStore');
 });
 test('NexusPay/CellFin net, banks bank tab', async () => {
   const {normalizeOptionCategory,DEFAULT_OPTIONS} = await import('../lib/options.js');

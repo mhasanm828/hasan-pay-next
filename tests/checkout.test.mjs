@@ -17,7 +17,8 @@ test('instruction steps fill number/amount/reference, PIN warning',()=>{
  const steps=instructionSteps({name:'bKash',category:'mobile',account:'01XXXXXXXXX'},
   {amount:999,orderId:'REG-1'});
  assert.ok(steps.some(s=>s.includes('01XXXXXXXXX')));
- assert.ok(steps.some(s=>s.includes('REG-1')));
+ assert.ok(steps.some(s=>s.includes('REG1'))); // hyphen stripped from reference
+ assert.ok(!steps.some(s=>s.includes('REG-1')));
  assert.ok(steps.some(s=>s.includes('PIN')));
  const custom=instructionSteps({name:'X',category:'mobile',account:'01',
   instructions:'ধাপ এক {amount}\nধাপ দুই'},{amount:500,orderId:'R'});

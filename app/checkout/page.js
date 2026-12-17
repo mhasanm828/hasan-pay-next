@@ -4,7 +4,7 @@ import {useSearchParams} from 'next/navigation';
 import Link from 'next/link';
 import {Icon,MethodIcon} from '../components/ui';
 import {parseAmount,parseTrxId,parseOrderId} from '../../lib/payments';
-import {checkoutTabs,instructionSteps,computeFee,feeLabel,shortReference,normalizeOptionCategory} from '../../lib/options';
+import {checkoutTabs,instructionSteps,computeFee,feeLabel,shortReference,cleanReference,normalizeOptionCategory} from '../../lib/options';
 import {fetchOptions} from '../components/options';
 import {resolveMerchantDisplay} from '../../lib/checkout';
 
@@ -67,7 +67,9 @@ function Inner(){
  const inTab=useMemo(()=>options.filter(o=>o.category===tab),[options,tab]);
  const calc=computeFee(amount,method||{}); // total updates on method select
  const trxCheck=parseTrxId(trxid);
- const reference=shortReference(customer.customerName,order);
+ // Explicit reference from the merchant site wins (e.g. stall name when
+ // no stall number); hyphens are always stripped — MFS fields reject them.
+ const reference=cleanReference(sp.get('reference'))||shortReference(customer.customerName,order);
  const copyText=async(t,k)=>{try{await navigator.clipboard.writeText(t);setCopied(k);setTimeout(()=>setCopied(''),2000);}catch{}};
 
  async function pay(){
