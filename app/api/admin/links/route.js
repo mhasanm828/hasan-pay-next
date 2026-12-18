@@ -1,9 +1,10 @@
 import {listLinks,createLink} from '../../../../lib/server/store';
-import {currentUser,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../../lib/server/auth';
+import {currentUser,readJson,json,csrfBlocked,databaseSetupResponse,databaseErrorResponse} from '../../../../lib/server/auth';
 import {validateLinkInput,linkOrderId,checkoutPath} from '../../../../lib/links';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 export async function GET(req){
  const setup=databaseSetupResponse(); if(setup)return setup;
+ const csrf=csrfBlocked(req); if(csrf)return csrf;
  try{
   const user=await currentUser(req);
   if(!user)return json({ok:false,code:'unauthorized',message:'আগে login করুন'},401);
@@ -12,6 +13,7 @@ export async function GET(req){
 }
 export async function POST(req){
  const setup=databaseSetupResponse(); if(setup)return setup;
+ const csrf=csrfBlocked(req); if(csrf)return csrf;
  try{
   const user=await currentUser(req);
   if(!user)return json({ok:false,code:'unauthorized',message:'আগে login করুন'},401);

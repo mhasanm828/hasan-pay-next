@@ -1,5 +1,5 @@
 import {getSettings,saveSettings,dbMode} from '../../../lib/server/store';
-import {currentUser,merchantForRequest,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../lib/server/auth';
+import {currentUser,merchantForRequest,readJson,json,csrfBlocked,databaseSetupResponse,databaseErrorResponse} from '../../../lib/server/auth';
 import {parseReturnUrl} from '../../../lib/checkout';
 import {validImage} from '../../../lib/options';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
@@ -7,6 +7,7 @@ export const runtime='nodejs'; export const dynamic='force-dynamic';
 // own settings when logged in without a mid, else 422.
 export async function GET(req){
  const setup=databaseSetupResponse(); if(setup)return setup;
+ const csrf=csrfBlocked(req); if(csrf)return csrf;
  try{
   const m=await merchantForRequest(req);
   if(!m.ok)return json({ok:false,code:m.code,message:m.message},m.status);
@@ -17,6 +18,7 @@ export async function GET(req){
 }
 export async function PUT(req){
  const setup=databaseSetupResponse(); if(setup)return setup;
+ const csrf=csrfBlocked(req); if(csrf)return csrf;
  try{
  const user=await currentUser(req);
  if(!user)return json({ok:false,code:'unauthorized',message:'আগে login করুন'},401);

@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {validatePayment} from '../../../../lib/payments';
 import {parseReturnUrl,buildReturnRedirect,PENDING_MESSAGE} from '../../../../lib/checkout';
-import {getOptions,createPayment,findPaymentByTrxId,findUserByMerchantId,dbMode} from '../../../../lib/server/store';
+import {getOptions,createPayment,findPaymentByTrxId,findUserByMerchantId,findLinkByOrder,dbMode} from '../../../../lib/server/store';
 import {normalizeMerchantId} from '../../../../lib/merchant';
 import {rateLimited,clientIp,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../../lib/server/auth';
 import {sendWebhook} from '../../../../lib/server/webhook';
@@ -37,6 +37,11 @@ export async function POST(req){
  if(!method)return json({ok:false,code:'method_disabled',message:'এই পেমেন্ট option এখন চালু নেই'},422);
  if(!method.account&&!method.qrImage)
   return json({ok:false,code:'method_not_configured',message:'এই option-এর পেমেন্ট নম্বর/QR এখনো সেট করা হয়নি — Admin Panel থেকে বসান'},422);
+ // Payment-link orders carry a merchant-set amount: the payer cannot
+ // lower it by editing the checkout URL.
+ const link=await findLinkByOrder(merchant.id,v.orderId);
+ if(link&&link.amount!==v.amount)
+  return json({ok:false,code:'amount_mismatch',message:'এই payment link-এর amount ঠিক নেই — মূল link থেকে আবার চেষ্টা করুন'},422);
  if(await findPaymentByTrxId(v.trxid))
   return json({ok:false,code:'duplicate_trxid',message:'এই TrxID আগেই জমা হয়েছে'},409);
  const calc=computeFee(v.amount,method); // fee from admin settings, never client
@@ -50,5 +55,7 @@ export async function POST(req){
   message:PENDING_MESSAGE,
   redirectUrl:ret.value?buildReturnRedirect(ret.value,
    {status:'pending',orderId:payment.orderId,paymentId:payment.id}):null});
- }catch(e){return databaseErrorResponse(e);}
+ }catch(e){
+  if(e?.code==='23505')return json({ok:false,code:'duplicate_trxid',message:'এই TrxID আগেই জমা হয়েছে'},409);
+  return databaseErrorResponse(e);}
 }

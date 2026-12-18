@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.9.8
+- Security hardening: login-এ email আছে কিনা বোঝা যাবে না (generic error + equal-time check), সব cookie-auth পরিবর্তনে cross-origin (CSRF) block, payment status API থেকে customer নাম/ফোন সরানো + rate limit, payment-link amount server-side enforce (URL বদলে কমানো যাবে না), visit endpoint rate limit/validation, expired session cleanup
+
 ## 2.9.7
 - QR upload: সব image format + raw fallback (পড়া যায়নি fix)
 

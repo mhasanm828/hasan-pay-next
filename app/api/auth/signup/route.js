@@ -1,10 +1,11 @@
 import {randomUUID} from 'node:crypto';
 import {validateSignup} from '../../../../lib/auth';
 import {findUserByEmail,createUser,dbMode} from '../../../../lib/server/store';
-import {hashPassword,startSession,rateLimited,clientIp,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../../lib/server/auth';
+import {hashPassword,startSession,rateLimited,clientIp,readJson,json,csrfBlocked,databaseSetupResponse,databaseErrorResponse} from '../../../../lib/server/auth';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 export async function POST(req){
  const setup=databaseSetupResponse(); if(setup)return setup;
+ const csrf=csrfBlocked(req); if(csrf)return csrf;
  try{
  const {data,error,status}=await readJson(req);
  if(error)return json({ok:false,code:error,message:'ভুল অনুরোধ'},status);

@@ -1,11 +1,12 @@
 import {findPaymentById,setPaymentStatus,deletePayment,dbMode} from '../../../../../lib/server/store';
-import {currentUser,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../../../lib/server/auth';
+import {currentUser,readJson,json,csrfBlocked,databaseSetupResponse,databaseErrorResponse} from '../../../../../lib/server/auth';
 import {sendWebhook} from '../../../../../lib/server/webhook';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 // OPTIONAL status marking. Verification/confirmation is the main
 // website's job; this only lets the admin label a payment here.
 export async function PATCH(req,{params}){
  const setup=databaseSetupResponse(); if(setup)return setup;
+ const csrf=csrfBlocked(req); if(csrf)return csrf;
  try{
  const user=await currentUser(req);
  if(!user)return json({ok:false,code:'unauthorized',message:'আগে login করুন'},401);
@@ -25,6 +26,7 @@ export async function PATCH(req,{params}){
 
 export async function DELETE(req,{params}){
  const setup=databaseSetupResponse(); if(setup)return setup;
+ const csrf=csrfBlocked(req); if(csrf)return csrf;
  try{
   const user=await currentUser(req);
   if(!user)return json({ok:false,code:'unauthorized',message:'আগে login করুন'},401);

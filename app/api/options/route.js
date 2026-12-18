@@ -1,5 +1,5 @@
 import {getOptions,replaceOptions,dbMode} from '../../../lib/server/store';
-import {currentUser,merchantForRequest,readJson,json,databaseSetupResponse,databaseErrorResponse} from '../../../lib/server/auth';
+import {currentUser,merchantForRequest,readJson,json,csrfBlocked,databaseSetupResponse,databaseErrorResponse} from '../../../lib/server/auth';
 import {validateOption,DEFAULT_OPTIONS,isOptionSetup} from '../../../lib/options';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 // Public read, per merchant: checkout passes ?mid=HP-... and sees ONLY
@@ -7,6 +7,7 @@ export const runtime='nodejs'; export const dynamic='force-dynamic';
 // not logged in = 422 (options are never global).
 export async function GET(req){
  const setup=databaseSetupResponse(); if(setup)return setup;
+ const csrf=csrfBlocked(req); if(csrf)return csrf;
  try{
   const m=await merchantForRequest(req);
   if(!m.ok)return json({ok:false,code:m.code,message:m.message},m.status);
@@ -18,6 +19,7 @@ export async function GET(req){
 // Authenticated write: scoped to the logged-in merchant only.
 export async function PUT(req){
  const setup=databaseSetupResponse(); if(setup)return setup;
+ const csrf=csrfBlocked(req); if(csrf)return csrf;
  try{
  const user=await currentUser(req);
  if(!user)return json({ok:false,code:'unauthorized',message:'আগে login করুন'},401);

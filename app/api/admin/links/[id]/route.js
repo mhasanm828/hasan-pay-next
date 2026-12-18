@@ -1,8 +1,9 @@
 import {deleteLink} from '../../../../../lib/server/store';
-import {currentUser,json,databaseSetupResponse,databaseErrorResponse} from '../../../../../lib/server/auth';
+import {currentUser,json,csrfBlocked,databaseSetupResponse,databaseErrorResponse} from '../../../../../lib/server/auth';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 export async function DELETE(req,{params}){
  const setup=databaseSetupResponse(); if(setup)return setup;
+ const csrf=csrfBlocked(req); if(csrf)return csrf;
  try{
   const user=await currentUser(req);
   if(!user)return json({ok:false,code:'unauthorized',message:'আগে login করুন'},401);
