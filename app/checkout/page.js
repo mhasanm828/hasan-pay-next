@@ -18,6 +18,8 @@ function Inner(){
  const order=parseOrderId(sp.get('orderId')||sp.get('order'));
  const [returnUrl,setReturnUrl]=useState(sp.get('returnUrl')||sp.get('return_url')||'');
  const [support,setSupport]=useState(''); const [merchantLogo,setMerchantLogo]=useState(''); const [copied,setCopied]=useState('');
+ const [brand,setBrand]=useState({color:'',hidePoweredBy:false});
+ const sig=sp.get('sig')||''; const exp=sp.get('exp')||'';
  const cancelUrl=sp.get('cancelUrl')||sp.get('cancel_url')||'';
  const merchantParam=sp.get('merchant')||'';
  const mid=sp.get('mid')||sp.get('merchantId')||'';
@@ -52,6 +54,12 @@ function Inner(){
    const disp=resolveMerchantDisplay({settings:d.settings,
     business:d.merchant?.business||mInfo?.business,merchantParam});
    setMerchant(disp.name); setMerchantLogo(disp.logo); setSupport(disp.support);
+   // Per-merchant branding (from merchant id, host-independent):
+   // checkout looks like the merchant's own page, Hasan Pay small.
+   setBrand({color:d.settings?.brandColor||'',
+    hidePoweredBy:d.settings?.hidePoweredBy==='1'});
+   if(d.merchant?.status&&d.merchant.status!=='approved')
+    setSetupError('এই merchant-এর checkout এখনো live হয়নি — মূল ওয়েবসাইটের সাথে যোগাযোগ করুন।');
    if(d.settings?.defaultReturnUrl&&!returnUrl)setReturnUrl(d.settings.defaultReturnUrl);
   }catch{const disp=resolveMerchantDisplay({business:mInfo?.business,merchantParam});
    setMerchant(disp.name);}
@@ -83,7 +91,7 @@ function Inner(){
    const r=await fetch('/api/checkout/submit',{method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({amount,method:method.name,trxid:trxCheck.value,
-     orderId:order,returnUrl,mid,...customer})});
+     orderId:order,returnUrl,mid,sig,exp,...customer})});
    const d=await r.json();
    if(r.ok){setPending({message:d.message,redirectUrl:d.redirectUrl||'',payment:d.payment});return;}
    setMsg({ok:false,text:d.message});
@@ -113,7 +121,7 @@ function Inner(){
 
  return(<main id="main" className="pay-page">
   <div className="pay-shell">
-   <div className="pay-head">
+   <div className="pay-head" style={brand.color?{borderTop:'6px solid '+brand.color}:undefined}>
     {merchantLogo
      ?<img src={merchantLogo} alt={merchant+' logo'} className="merchant-logo"/>
      :<span className="merchant-logo-fallback" aria-hidden="true">{merchant.trim().charAt(0).toUpperCase()||'M'}</span>}
@@ -164,7 +172,7 @@ function Inner(){
     </div>)}
 
    {method&&<div className="pay-verify">
-    <p className="pay-summary">Amount ৳{calc.amount.toLocaleString()}{calc.fee>0&&<> + fee ৳{calc.fee.toLocaleString()}</>} = <b>মোট ৳{calc.total.toLocaleString()}</b></p>
+    <p className="pay-summary">Amount ৳{calc.amount.toLocaleString()}{calc.fee>0&&<> + fee ৳{calc.fee.toLocaleString()}</>} = <b>মোট দিতে হবে ৳{calc.total.toLocaleString()}</b></p>
     <p style={{margin:'0 0 6px'}}><b style={{color:method.color}}>{method.name}</b>-এ
      পেমেন্ট করার ধাপসমূহ:</p>
     {(method.id==='banglaqr'||/qr/i.test(method.name))&&(
@@ -214,12 +222,14 @@ function Inner(){
    <div className="pay-foot">
     {cancelUrl?<a className="btn ghost" href={cancelUrl}>Cancel</a>:returnUrl?<a className="btn ghost" href={returnUrl}>Cancel</a>:<Link className="btn ghost" href="/">Cancel</Link>}
     <button type="button" className="btn pay-btn" onClick={pay}
-     disabled={busy||!method||!trxCheck.ok||!parsed.ok||!order||(!method.account&&!method.qrImage)} aria-busy={busy}>
+     disabled={busy||!method||!trxCheck.ok||!parsed.ok||!order||(!method.account&&!method.qrImage)}
+     style={brand.color?{background:brand.color}:undefined} aria-busy={busy}>
      <Icon n="shield" size={18}/>
      {busy?'জমা হচ্ছে…':`Submit ৳${calc.total.toLocaleString()}`}</button>
    </div>
    <p className="pay-terms">Submit করলে পেমেন্ট pending হিসেবে সেভ হবে এবং
-    মূল ওয়েবসাইট verify করে জানিয়ে দেবে।<br/><small>Powered by <b>Hasan Pay</b></small>
+    মূল ওয়েবসাইট verify করে জানিয়ে দেবে।
+    {!brand.hidePoweredBy&&<><br/><small>Powered by <b>Hasan Pay</b></small></>}
     {support&&<> সাহায্য: <b>{support}</b></>}</p>
   </div>
  </main>);

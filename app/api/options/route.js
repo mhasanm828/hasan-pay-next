@@ -11,9 +11,14 @@ export async function GET(req){
  try{
   const m=await merchantForRequest(req);
   if(!m.ok)return json({ok:false,code:m.code,message:m.message},m.status);
+  const all=await getOptions(m.userId);
+  // Public checkout (?mid=) sees ONLY enabled+setup options — disabled
+  // options' account numbers must never leak. The logged-in owner
+  // (no mid) sees everything for editing.
+  const options=m.public?all.filter(o=>o.enabled&&(o.account||o.qrImage)):all;
   return json({ok:true,mode:dbMode(),merchantId:m.merchantId,
-   merchant:{merchantId:m.merchantId,business:m.business},
-   options:await getOptions(m.userId)});
+   merchant:{merchantId:m.merchantId,business:m.business,status:m.status},
+   options});
  }catch(e){return databaseErrorResponse(e);}
 }
 // Authenticated write: scoped to the logged-in merchant only.

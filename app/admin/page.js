@@ -20,12 +20,12 @@ const MENU=[
 const TITLES={dashboard:'আজকের পেমেন্টের সারসংক্ষেপ',transactions:'সব লেনদেন এক জায়গায়',
  links:'লিংক বানিয়ে পেমেন্ট নিন',invoices:'ইনভয়েস ও পেমেন্ট ট্র্যাকিং',
  gateways:'Payment option যোগ, enable বা disable করুন',brands:'একাধিক ব্যবসার আলাদা হিসাব',
- customers:'কাস্টমার তালিকা',reports:'আয়ের রিপোর্ট',integration:'অন্য ওয়েবসাইটে Hasan Pay যোগ করুন — copy-paste code',settings:'Merchant, support ও return URL সেটিংস'};
+ customers:'কাস্টমার তালিকা',reports:'আয়ের রিপোর্ট',integration:'অন্য ওয়েবসাইটে Hasan Pay যোগ করুন — copy-paste code',settings:'Merchant, support ও return URL সেটিংস',merchants:'Merchant approval — pending/approved/suspended'};
 
 
 function Integration({gen,setGen,user}){
  const [copied,setCopied]=useState('');
- const [apiKey,setApiKey]=useState(''); const [keyBusy,setKeyBusy]=useState(false);
+ const [apiKey,setApiKey]=useState(''); const [signingKey,setSigningKey]=useState(''); const [keyBusy,setKeyBusy]=useState(false);
  const [keyMsg,setKeyMsg]=useState(null); const [hasKey,setHasKey]=useState(!!user?.hasApiKey);
  const merchantId=user?.merchantId||'';
  async function genKey(){
@@ -33,7 +33,7 @@ function Integration({gen,setGen,user}){
   try{
    const r=await fetch('/api/merchant/key',{method:'POST'});
    const d=await r.json().catch(()=>({}));
-   if(r.ok&&d.apiKey){setApiKey(d.apiKey); setHasKey(true);
+   if(r.ok&&d.apiKey){setApiKey(d.apiKey); setSigningKey(d.signingKey||''); setHasKey(true);
     setKeyMsg({ok:true,text:d.message});}
    else setKeyMsg({ok:false,text:d.message||'API key তৈরি হয়নি'});
   }catch{setKeyMsg({ok:false,text:'সার্ভারে সংযোগ হয়নি'});}
@@ -75,7 +75,9 @@ function Integration({gen,setGen,user}){
     Key একবারই দেখাবে — তৈরি হলেই copy করে নিরাপদ জায়গায় রাখুন।
     Regenerate করলে পুরনো key সঙ্গে সঙ্গে বাতিল হয়ে যাবে।</p>
    {apiKey&&<><code className="code-block">{apiKey}</code>
-    <button type="button" className="btn" onClick={()=>copy(apiKey,'key')}>{copied==='key'?'Copied ✓':'API Key Copy করুন'}</button></>}
+    <button type="button" className="btn" onClick={()=>copy(apiKey,'key')}>{copied==='key'?'Copied ✓':'API Key Copy করুন'}</button>
+    {signingKey&&<><p style={{color:'#5b6b7c',marginBottom:4}}>Checkout signing key (signed link-এর জন্য):</p>
+    <code className="code-block">{signingKey}</code></>}</>}
    {keyMsg&&<p className={keyMsg.ok?'field-ok':'field-error'} role={keyMsg.ok?'status':'alert'}>{keyMsg.text}</p>}
    <p style={{marginBottom:0}}>
     <button type="button" className="btn ghost" onClick={genKey} disabled={keyBusy} aria-busy={keyBusy}>
@@ -110,6 +112,30 @@ function Integration({gen,setGen,user}){
    </div>
   </div>
   </div>
+  <div className="card" style={{marginTop:16}}>
+   <h3 style={{marginTop:0}}>৫) নিরাপদ server integration (সুপারিশকৃত)</h3>
+   <p style={{color:'#5b6b7c'}}>Amount যেন customer বদলাতে না পারে, তার জন্য আপনার server থেকে
+    API key দিয়ে order তৈরি করুন — amount Hasan Pay-তে সেভ থাকবে, checkout URL বদলালেও কাজ হবে না।
+    Status-ও API key দিয়েই দেখুন। API key কখনো browser/public code-এ রাখবেন না।</p>
+   <code className="code-block">{'// 1) Order তৈরি (আপনার server থেকে)\n'
+    +'const r = await fetch("'+origin+'/api/orders", {\n'
+    +'  method: "POST",\n'
+    +'  headers: {"Content-Type":"application/json",\n'
+    +'    Authorization: "Bearer " + process.env.HASAN_PAY_API_KEY},\n'
+    +'  body: JSON.stringify({amount: 999, orderId: "REG-1001",\n'
+    +'    returnUrl: "https://your-site/payment-return",\n'
+    +'    customerName, customerPhone})});\n'
+    +'const {checkoutUrl} = await r.json();\n'
+    +'// customer-কে checkoutUrl-এ redirect করুন\n\n'
+    +'// 2) Status যাচাই (আপনার server থেকে)\n'
+    +'const s = await fetch("'+origin+'/api/payments/status?orderId=REG-1001",\n'
+    +'  {headers: {Authorization: "Bearer " + process.env.HASAN_PAY_API_KEY}});'}</code>
+   <p style={{color:'#5b6b7c'}}>বিকল্প: signed link — <code>sig = HMAC_SHA256(signingKey,
+    mid|orderId|amount|returnUrl|exp)</code> বানিয়ে checkout URL-এ
+    <code> &sig=...&exp=unix-seconds</code> যোগ করুন। Signing key উপরে API key
+    generate করলেই পাবেন। সব ঠিক হলে Settings → Security থেকে
+    "legacy unsigned checkout" বন্ধ করে দিন।</p>
+  </div>
  </>);
 }
 
@@ -131,14 +157,26 @@ export default function Admin(){
     const d=await r.json(); if(r.ok)setPayments(d.payments||[]);}).catch(()=>{});
    fetch('/api/admin/links',{cache:'no-store'}).then(async r=>{
     const d=await r.json(); if(r.ok)setLinks(d.links||[]);}).catch(()=>{});
+   fetch('/api/merchant/security',{cache:'no-store'}).then(async r=>{
+    const d=await r.json(); if(r.ok&&d.security)setSec(prev=>({...prev,...d.security,webhookSecret:''}));}).catch(()=>{});
+   if(u.isSuperAdmin)fetch('/api/admin/merchants',{cache:'no-store'}).then(async r=>{
+    const d=await r.json(); if(r.ok)setMerchants(d.merchants||[]);}).catch(()=>{});
   })();},[router]);
  const [txMsg,setTxMsg]=useState(null); const [confirmDel,setConfirmDel]=useState(null);
  async function markPayment(id,action){
   const next={verify:'verified',reject:'rejected',pending:'pending'}[action];
+  let confirmBody={action};
+  if(action==='verify'){
+   const t=payments.find(x=>x.id===id);
+   const total=t?(t.total||t.amount):0;
+   const got=prompt((t?t.method:'')+' statement-এ পাওয়া amount লিখুন (মোট ৳'+total.toLocaleString()+' পাওয়ার কথা, TrxID '+(t?t.trxid:'')+'):');
+   if(got===null)return;
+   confirmBody={action,confirmedAmount:Number(got),confirmedMethod:t?t.method:''};
+  }
   setPayments(ps=>ps.map(x=>x.id===id?{...x,status:next}:x)); // dashboard count সঙ্গে সঙ্গে বদলাবে
   try{
    const r=await fetch('/api/admin/payments/'+id,{method:'PATCH',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(confirmBody)});
    const d=await r.json().catch(()=>({}));
    if(r.ok&&d.payment){setPayments(ps=>ps.map(x=>x.id===id?d.payment:x));
     setTxMsg({ok:true,text:d.message||'Status update হয়েছে'});}
@@ -176,7 +214,10 @@ export default function Admin(){
  const [query,setQuery]=useState(''); const [status,setStatus]=useState('all');
  const [copied,setCopied]=useState(''); const [formErr,setFormErr]=useState(''); const [linkBusy,setLinkBusy]=useState(false); const [hookMsg,setHookMsg]=useState(null);
  const [gen,setGen]=useState({amount:'999',orderId:'REG-1001',returnUrl:'https://marketing-fest.bmcollege.site/payment-return',cancelUrl:'https://marketing-fest.bmcollege.site/register'});
- const [site,setSite]=useState({merchantName:'',merchantLogo:'',supportPhone:'',supportEmail:'',defaultReturnUrl:''});
+ const [site,setSite]=useState({merchantName:'',merchantLogo:'',supportPhone:'',supportEmail:'',defaultReturnUrl:'',brandColor:'',hidePoweredBy:''});
+ const [sec,setSec]=useState({webhookUrl:'',webhookSecret:'',hasWebhookSecret:false,returnUrlHosts:'',allowUnsignedCheckout:false});
+ const [merchants,setMerchants]=useState([]);
+ const [bizName,setBizName]=useState('');
  async function saveSite(){
   const r=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},
    body:JSON.stringify(site)});
@@ -184,6 +225,27 @@ export default function Admin(){
   if(r.ok&&d.settings){setSite(prev=>({...prev,...d.settings}));
    if(d.settings.merchantName)setUser(u=>u?{...u,business:d.settings.merchantName}:u);}
   setHookMsg({ok:r.ok,text:d.message||'সেভ হয়নি'});
+ }
+ async function saveSecurity(){
+  const r=await fetch('/api/merchant/security',{method:'PUT',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify(sec)});
+  const d=await r.json().catch(()=>({}));
+  if(r.ok&&d.security)setSec(prev=>({...prev,...d.security,webhookSecret:''}));
+  setHookMsg({ok:r.ok,text:d.message||'সেভ হয়নি'});
+ }
+ async function setMerchantStatus(id,status){
+  const r=await fetch('/api/admin/merchants/'+id,{method:'PATCH',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});
+  const d=await r.json().catch(()=>({}));
+  if(r.ok&&d.merchant)setMerchants(ms=>ms.map(m=>m.id===id?{...m,...d.merchant}:m));
+  setTxMsg({ok:r.ok,text:d.message||'Status বদলানো যায়নি'});
+  setTimeout(()=>setTxMsg(null),4000);
+ }
+ async function resendVerify(){
+  const r=await fetch('/api/auth/verify/resend',{method:'POST'});
+  const d=await r.json().catch(()=>({}));
+  setTxMsg({ok:r.ok,text:d.message||'Email পাঠানো যায়নি'});
+  setTimeout(()=>setTxMsg(null),5000);
  }
  const paid=payments.filter(t=>t.status==='verified');
  const week=[...Array(7)].map((_,i)=>{
@@ -203,7 +265,7 @@ export default function Admin(){
   (status==='all'||t.status===status)&&
   ([t.orderId,t.method,t.trxid,t.customerName,t.customerPhone].join(' ')
    .toLowerCase().includes(query.toLowerCase()))),[payments,query,status]);
- const current=MENU.find(m=>m[0]===tab);
+ const current=[...MENU,['merchants','users','Merchants (Admin)']].find(m=>m[0]===tab)||MENU[0];
 
  function TxTable({rows=payments.slice(0,10),title='সাম্প্রতিক Transactions'}){
   const badge=st=>st==='verified'?'paid':st==='rejected'?'failed':'pending';
@@ -268,7 +330,7 @@ export default function Admin(){
   <aside className={'sidebar'+(menuOpen?' open':'')}>
    <Logo/>
    <p className="side-sub">Admin Panel{dbMode==='database'?' · Database ✓':''}</p>
-   {MENU.map(([k,ic,l])=>(
+   {[...MENU,...(user?.isSuperAdmin?[['merchants','users','Merchants (Admin)']]:[])].map(([k,ic,l])=>(
     <button type="button" key={k} className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>{setTab(k);setMenuOpen(false);}}>
      <Icon n={ic} size={19}/>{l}</button>))}
    <div className="side-foot">
@@ -291,6 +353,27 @@ export default function Admin(){
    </div>
 
    {txMsg&&<div className={'toast '+(txMsg.ok?'ok':'bad')} role="status">{txMsg.text}</div>}
+   {user&&user.status!=='approved'&&<div className="card" role="status" style={{marginBottom:16,background:'#fff8e6',border:'1px solid #f0d48a'}}>
+    <b>{user.status==='suspended'?'আপনার merchant account suspended':'Merchant approval pending'}</b>
+    <p style={{margin:'6px 0 0',color:'#7a5b00'}}>Approval না পাওয়া পর্যন্ত আপনার checkout live হবে না।
+     ততক্ষণে payment option ও settings সাজিয়ে রাখতে পারবেন।</p></div>}
+   {user&&!user.emailVerified&&<div className="card" role="status" style={{marginBottom:16,background:'#fff8e6',border:'1px solid #f0d48a'}}>
+    <b>Email verify হয়নি</b>
+    <p style={{margin:'6px 0 10px',color:'#7a5b00'}}>Password reset ও Google linking-এর জন্য email verification দরকার।</p>
+    <button type="button" className="btn ghost sm" onClick={resendVerify}>Verification email আবার পাঠান</button></div>}
+   {user&&!user.business&&<div className="card" style={{marginBottom:16}}>
+    <h3 style={{marginTop:0}}>ব্যবসা / প্রতিষ্ঠানের নাম দিন</h3>
+    <p style={{color:'#5b6b7c',marginTop:0}}>এই নামই checkout page-এ customer দেখবে।</p>
+    <input value={bizName} onChange={e=>setBizName(e.target.value)} maxLength={80}
+     placeholder="যেমন: BMC Marketing Fest" aria-label="ব্যবসার নাম"/>
+    <button type="button" className="btn" style={{marginTop:10}} onClick={async()=>{
+     if(bizName.trim().length<2){setTxMsg({ok:false,text:'নাম কমপক্ষে ২ অক্ষর হতে হবে'});return;}
+     const r=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({merchantName:bizName.trim()})});
+     const d=await r.json().catch(()=>({}));
+     if(r.ok){setUser(u=>({...u,business:bizName.trim()}));
+      setSite(prev=>({...prev,merchantName:bizName.trim()}));}
+     setTxMsg({ok:r.ok,text:d.message||'সেভ হয়নি'});}}>নাম সেভ করুন</button></div>}
    {tab==='dashboard'&&<>
     <div className="stat-grid">
      <div className="card stat"><div className="ic"><Icon n="wallet"/></div>
@@ -408,6 +491,25 @@ export default function Admin(){
 
    {tab==='integration'&&<Integration gen={gen} setGen={setGen} user={user}/>}
 
+   {tab==='merchants'&&user?.isSuperAdmin&&<div className="card">
+    <h3 style={{marginTop:0}}>সব Merchant</h3>
+    <p style={{color:'#5b6b7c',marginTop:0}}>Pending merchant-এর checkout live হবে না।
+     Approve করার আগে ব্যবসার নাম/email যাচাই করুন — অন্য প্রতিষ্ঠানের নামে account হলে suspend করুন।</p>
+    {merchants.length===0?<div className="empty"><b>Merchant তালিকা লোড হয়নি</b></div>
+    :<div style={{overflowX:'auto'}}><table>
+     <thead><tr><th>ব্যবসা</th><th>Email</th><th>Status</th><th>Email verify</th><th>Action</th></tr></thead>
+     <tbody>{merchants.map(m=>(<tr key={m.id}>
+      <td><b>{m.business||'—'}</b><br/><small style={{color:'#5b6b7c'}}>{m.name} · {m.merchantId}</small></td>
+      <td>{m.email}</td>
+      <td><span className={'badge '+(m.status==='approved'?'paid':m.status==='suspended'?'failed':'pending')}>{m.status}</span></td>
+      <td>{m.emailVerified?'✅':'—'}</td>
+      <td><span style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+       {m.status!=='approved'&&<button type="button" className="btn sm" onClick={()=>setMerchantStatus(m.id,'approved')}>Approve</button>}
+       {m.status!=='suspended'&&<button type="button" className="btn ghost sm" onClick={()=>setMerchantStatus(m.id,'suspended')}>Suspend</button>}
+       {m.status!=='pending'&&<button type="button" className="btn ghost sm" onClick={()=>setMerchantStatus(m.id,'pending')}>Pending</button>}
+      </span></td></tr>))}</tbody></table></div>}
+   </div>}
+
    {tab==='settings'&&<div className="card" style={{maxWidth:640}}>
     <h3 style={{marginTop:0}}>সাইটের সেটিংস</h3>
     <p style={{color:'#5b6b7c',marginTop:0}}>এখানে বদলালে checkout-এ সঙ্গে সঙ্গে দেখাবে এবং database-এ সেভ থাকবে।</p>
@@ -457,6 +559,15 @@ export default function Admin(){
     <input id="set-email" type="email" value={site.supportEmail} maxLength={120}
      onChange={e=>setSite({...site,supportEmail:e.target.value})}
      placeholder="support@example.com"/>
+    <label htmlFor="set-brand">Checkout brand color (আপনার প্রতিষ্ঠানের রং — checkout-এ prominent দেখাবে)</label>
+    <input id="set-brand" type="color" value={/^#[0-9a-fA-F]{6}$/.test(site.brandColor)?site.brandColor:'#067647'}
+     onChange={e=>setSite({...site,brandColor:e.target.value})}
+     style={{height:44,padding:4}}/>
+    <label htmlFor="set-powered" style={{display:'flex',gap:8,alignItems:'center',fontWeight:500}}>
+     <input id="set-powered" type="checkbox" checked={site.hidePoweredBy==='1'}
+      onChange={e=>setSite({...site,hidePoweredBy:e.target.checked?'1':''})}
+      style={{width:'auto',margin:0}}/>
+     Checkout-এ "Powered by Hasan Pay" লেখা লুকান (checkout পুরোপুরি আপনার প্রতিষ্ঠানের মনে হবে)</label>
     <label htmlFor="set-return">পেমেন্ট শেষে customer যেখানে ফিরবে (আপনার মূল ওয়েবসাইটের লিংক)</label>
     <input id="set-return" type="url" value={site.defaultReturnUrl} maxLength={300}
      onChange={e=>setSite({...site,defaultReturnUrl:e.target.value})}
@@ -464,10 +575,34 @@ export default function Admin(){
     {hookMsg&&<p className={hookMsg.ok?'field-ok':'field-error'} role={hookMsg.ok?'status':'alert'}>{hookMsg.text}</p>}
     <button type="button" className="btn" onClick={saveSite}>সেটিংস সেভ করুন</button>
     <hr style={{border:'none',borderTop:'1px solid #e3eaf2',margin:'20px 0'}}/>
-    <h3>Webhook (ঐচ্ছিক)</h3>
-    <p style={{color:'#5b6b7c'}}>Webhook Vercel env দিয়ে চালু হয়:
-     <code> WEBHOOK_URL</code> + <code>WEBHOOK_SECRET</code>।
-     বিস্তারিত: <code>docs/MARKETING_FEST_INTEGRATION.md</code></p>
+    <h3>Security — Webhook ও integration</h3>
+    <p style={{color:'#5b6b7c'}}>Webhook শুধু আপনার নিজের ওয়েবসাইটে যাবে (HMAC-signed)।
+     Secret বসালে আর দেখানো হবে না — বদলাতে নতুন secret লিখে সেভ করুন।</p>
+    <label htmlFor="sec-webhook">Webhook URL (https)</label>
+    <input id="sec-webhook" type="url" value={sec.webhookUrl} maxLength={300}
+     onChange={e=>setSec({...sec,webhookUrl:e.target.value})}
+     placeholder="https://your-site.example/api/hasanpay-webhook"/>
+    <label htmlFor="sec-secret">Webhook secret {sec.hasWebhookSecret?'(বসানো আছে — বদলাতে নতুনটা লিখুন)':''}</label>
+    <input id="sec-secret" type="password" value={sec.webhookSecret} maxLength={300}
+     onChange={e=>setSec({...sec,webhookSecret:e.target.value})}
+     placeholder={sec.hasWebhookSecret?'••••••••':'লম্বা random secret দিন'} autoComplete="new-password"/>
+    <label htmlFor="sec-hosts">Return URL host allowlist (কমা দিয়ে আলাদা করুন)</label>
+    <input id="sec-hosts" value={sec.returnUrlHosts} maxLength={500}
+     onChange={e=>setSec({...sec,returnUrlHosts:e.target.value})}
+     placeholder="example.com, shop.example.com"/>
+    <label htmlFor="sec-unsigned" style={{display:'flex',gap:8,alignItems:'flex-start',fontWeight:500}}>
+     <input id="sec-unsigned" type="checkbox" checked={!!sec.allowUnsignedCheckout}
+      onChange={e=>setSec({...sec,allowUnsignedCheckout:e.target.checked})}
+      style={{width:'auto',margin:'3px 0 0'}}/>
+     <span>Legacy unsigned checkout চালু রাখুন (ঝুঁকি: amount URL থেকে আসে, customer বদলাতে পারে।
+      Signed/API order integration হয়ে গেলে এটি বন্ধ করে দিন)</span></label>
+    <button type="button" className="btn" style={{marginTop:12}} onClick={saveSecurity}>Security settings সেভ করুন</button>
+    <hr style={{border:'none',borderTop:'1px solid #e3eaf2',margin:'20px 0'}}/>
+    <h3>Google account</h3>
+    {user?.googleLinked
+     ?<p style={{color:'#5b6b7c'}}>Google account link করা আছে — Google দিয়ে login করা যাবে।</p>
+     :<><p style={{color:'#5b6b7c'}}>Google link করলে password ছাড়াই Google দিয়ে login করা যাবে।</p>
+       <a className="btn ghost" href="/api/auth/google?link=1">Google account link করুন</a></>}
    </div>}
   </main>
  </div>);

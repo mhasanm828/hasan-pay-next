@@ -96,3 +96,41 @@ const ok = sig && timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
   গেটওয়ে লাগবে।
 - একই TrxID দুইবার submit করা যায় না (409)।
 - Disabled payment option checkout-এ দেখায় না, submit-ও নেয় না।
+
+## 4) v2.10.0 — নিরাপদ integration-এ migration (Fest-এর জন্য)
+
+বর্তমান unsigned redirect flow এখনো চলবে (আগের merchant হিসেবে
+"legacy unsigned checkout" চালু আছে), কিন্তু amount URL থেকে আসে
+বলে customer বদলাতে পারে। নিরাপদ পথে যেতে:
+
+1. Hasan Pay Admin → Integration থেকে **API key generate** করুন
+   (একবারই দেখাবে)। Fest site-এর Vercel env-এ server-only হিসেবে
+   বসান: `HASAN_PAY_API_KEY=hp_live_...` (NEXT_PUBLIC নয়)।
+2. Fest server থেকে order তৈরি করুন:
+   `POST https://hasan-pay.vercel.app/api/orders`
+   header `Authorization: Bearer <API key>`,
+   body `{amount, orderId, returnUrl, customerName, customerPhone}`।
+   Response-এর `checkoutUrl`-এ customer-কে redirect করুন — amount
+   Hasan Pay-তে সেভ থাকে, URL বদলালেও কাজ হবে না।
+3. Status যাচাই server থেকে:
+   `GET /api/payments/status?orderId=...` একই Bearer header দিয়ে।
+4. Webhook এখন per-merchant: Hasan Pay Admin → Settings → Security-তে
+   Fest-এর webhook URL + secret বসান (আগের global env শুধু সবচেয়ে
+   পুরনো merchant-এর fallback হিসেবে আছে)।
+5. সব ঠিক হলে Settings → Security থেকে **legacy unsigned checkout
+   বন্ধ** করে দিন।
+
+বিকল্প signed link: `sig = HMAC_SHA256(signingKey,
+mid|orderId|amount|returnUrl|exp)` — signing key API key generate
+করলেই পাওয়া যায়; checkout URL-এ `&sig=...&exp=<unix-seconds>` যোগ করুন।
+
+## 5) Fest-এর আলাদা branding / subdomain
+
+Checkout branding merchant ID থেকে আসে (নাম, logo, brand color,
+"Powered by Hasan Pay" লুকানো — Admin → Settings), host থেকে নয়।
+তাই Fest checkout দেখতে Fest-এর নিজের মনে হবে, আর ভবিষ্যতে আলাদা
+subdomain (যেমন `pay.<fest-domain>`) যোগ করলেও একই code চলবে:
+Vercel project-এ domain যোগ + DNS CNAME বসালেই হবে; Google
+sign-in ব্যবহার করলে সেই domain-এর redirect URI
+(`https://pay.<fest-domain>/api/auth/google/callback`) Google Cloud
+Console-এও যোগ করতে হবে।

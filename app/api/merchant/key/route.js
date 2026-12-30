@@ -16,6 +16,7 @@ export async function POST(req){
   const r=await rotateApiKey(user.id);
   if(!r)return json({ok:false,code:'not_found',message:'Account পাওয়া যায়নি'},404);
   return json({ok:true,mode:dbMode(),merchantId:r.merchantId,apiKey:r.apiKey,
+   signingKey:r.signingKey,
    message:'API key তৈরি হয়েছে — এখনই copy করে নিরাপদ জায়গায় রাখুন, এটি আর দেখানো হবে না'});
  }catch(e){return databaseErrorResponse(e);}
 }

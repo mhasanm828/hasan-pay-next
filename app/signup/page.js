@@ -5,6 +5,7 @@ import {useRouter} from 'next/navigation';
 import {AuthShell,Field,PasswordField} from '../components/AuthShell';
 import {validateSignup,passwordStrength} from '../../lib/auth';
 import {signupApi} from '../components/auth';
+import {GoogleButton} from '../components/GoogleButton';
 
 export default function Signup(){
  const router=useRouter();
@@ -28,6 +29,7 @@ export default function Signup(){
   sub="Account database-এ সেভ থাকবে — যেকোনো ডিভাইস থেকে login করে ড্যাশবোর্ড ব্যবহার করুন"
   footer={<p style={{color:'#5b6b7c',fontSize:14,textAlign:'center'}}>
    আগেই account আছে? <Link href="/login" style={{color:'#067647',fontWeight:700}}>Login করুন</Link></p>}>
+  <GoogleButton label="Google দিয়ে account খুলুন"/>
   <form onSubmit={submit} noValidate>
    <Field id="su-name" label="আপনার নাম" value={f.name} error={errors.name}
     onChange={e=>set('name')(e.target.value)} placeholder="যেমন: Md Hasan Mahmud"

@@ -1,8 +1,11 @@
 import {findPaymentById,findPaymentByOrder,findUserByMerchantId,dbMode} from '../../../../lib/server/store';
-import {json,rateLimited,clientIp,databaseSetupResponse,databaseErrorResponse} from '../../../../lib/server/auth';
+import {json,rateLimited,clientIp,merchantFromApiKey,bearerToken,databaseSetupResponse,databaseErrorResponse} from '../../../../lib/server/auth';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 // Main website polls this to confirm a registration after verifying.
-// GET /api/payments/status?orderId=REG-123  (or ?paymentId=...)
+// Auth: Authorization: Bearer <API key> (server-to-server). The old
+// unsigned ?mid= form still works ONLY for merchants who keep legacy
+// unsigned checkout on (migration path, e.g. Marketing Fest) and
+// returns no customer PII either way.
 export async function GET(req){
  const setup=databaseSetupResponse(); if(setup)return setup;
  try{
@@ -13,18 +16,28 @@ export async function GET(req){
  const orderId=u.searchParams.get('orderId');
  if(!paymentId&&!orderId)
   return json({ok:false,code:'missing_param',message:'orderId অথবা paymentId দিন'},422);
- const mid=u.searchParams.get('mid')||u.searchParams.get('merchantId')||'';
- let userId;
- if(mid){
-  const merchant=await findUserByMerchantId(mid);
+ let merchant=null;
+ if(bearerToken(req)){
+  merchant=await merchantFromApiKey(req);
+  if(!merchant)
+   return json({ok:false,code:'unauthorized',message:'API key ঠিক নেই'},401);
+ }else{
+  const mid=u.searchParams.get('mid')||u.searchParams.get('merchantId')||'';
+  if(!mid)
+   return json({ok:false,code:'unauthorized',
+    message:'API key লাগবে — Authorization: Bearer hp_live_... (অথবা legacy merchant-এর জন্য ?mid=)'},401);
+  merchant=await findUserByMerchantId(mid);
   if(!merchant)return json({ok:false,code:'merchant_not_found',message:'এই Merchant ID-তে কোনো account পাওয়া যায়নি'},404);
-  userId=merchant.id;
+  if(!merchant.allow_unsigned_checkout)
+   return json({ok:false,code:'unauthorized',
+    message:'এই merchant-এর status API-তে API key লাগবে — Authorization: Bearer hp_live_...'},401);
  }
- const p=paymentId?await findPaymentById(paymentId,userId):await findPaymentByOrder(orderId,userId);
+ const p=paymentId?await findPaymentById(paymentId,merchant.id)
+  :await findPaymentByOrder(orderId,merchant.id);
  if(!p)return json({ok:false,code:'not_found',status:'not_found',message:'পেমেন্ট পাওয়া যায়নি'},404);
  return json({ok:true,mode:dbMode(),status:p.status,payment:{
   id:p.id,orderId:p.orderId,amount:p.amount,fee:p.fee,total:p.total,
   method:p.method,trxid:p.trxid,status:p.status,
-  createdAt:p.createdAt,updatedAt:p.updatedAt}}); // no customer name/phone: public endpoint
+  createdAt:p.createdAt,updatedAt:p.updatedAt}}); // no customer name/phone
  }catch(e){return databaseErrorResponse(e);}
 }

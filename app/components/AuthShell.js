@@ -42,8 +42,9 @@ export function PasswordField({id,label,value,onChange,error,autoComplete,placeh
     autoComplete={autoComplete} aria-invalid={!!error}
     aria-describedby={error?id+'-err':undefined}/>
    <button type="button" className="pw-toggle" onClick={()=>setShow(!show)}
-    aria-label={show?'Password লুকান':'Password দেখুন'} aria-pressed={show}>
-    {show?'লুকান':'দেখুন'}</button>
+    aria-label={show?'Password লুকান':'Password দেখুন'} aria-pressed={show}
+    title={show?'Password লুকান':'Password দেখুন'}>
+    <Icon n={show?'eyeOff':'eye'} size={20}/></button>
   </div>
   {error&&<p className="field-error" id={id+'-err'} role="alert">{error}</p>}
  </>);

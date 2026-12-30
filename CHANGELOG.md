@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.10.0
+- Forgot password (Resend email, ১ ঘণ্টা single-use hashed token, reset-এ সব session logout) + signup email verification; env না থাকলে feature বন্ধ, crash নয়
+- Google Sign-In (env-gated, state+PKCE, id_token server-side verify); unverified email account-এ auto-link নয় — password login-এর পর Settings থেকে link
+- Per-merchant webhook URL/secret + returnUrl host allowlist (Admin → Settings → Security); legacy global webhook শুধু সবচেয়ে পুরনো merchant-এর fallback
+- API key auth: POST /api/orders (server-stored amount) + status API-তে Bearer key; HMAC-signed checkout link; legacy unsigned checkout merchant setting দিয়ে নিয়ন্ত্রণযোগ্য (আগের merchant-দের চালু, নতুনদের বন্ধ)
+- Merchant approval: নতুন signup pending, super-admin (SUPER_ADMIN_EMAILS) approve/suspend; pending merchant-এর checkout live নয়
+- Public options API-তে শুধু enabled option; TrxID unique per-merchant; verify-এ amount/method statement মেলানো বাধ্যতামূলক; payment-link orderId random
+- Per-merchant checkout branding: নাম/logo/brand color prominent, "Powered by Hasan Pay" ছোট/লুকানো যায়; branding merchant ID থেকে, host-নির্ভর নয় (ভবিষ্যৎ subdomain-এ একই code)
+- Password field-এ "দেখুন" লেখার বদলে চোখ আইকন
+
 ## 2.9.8
 - Security hardening: login-এ email আছে কিনা বোঝা যাবে না (generic error + equal-time check), সব cookie-auth পরিবর্তনে cross-origin (CSRF) block, payment status API থেকে customer নাম/ফোন সরানো + rate limit, payment-link amount server-side enforce (URL বদলে কমানো যাবে না), visit endpoint rate limit/validation, expired session cleanup
 
