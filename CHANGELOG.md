@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.11.0
+- Email verification fix: link খুললেই token খরচ হতো (double-effect/prefetch-এ "মেয়াদোত্তীর্ণ বা আগেই ব্যবহৃত" দেখাত) — এখন professional confirmation page, "Email verify করুন" button-এ click করলেই verify; success/error/missing-token state, double-click guard
+- Professional Gmail-safe email template (verify + password reset): table layout, সব inline CSS, preheader, branded header, নামসহ greeting, মেয়াদের badge (২৪ ঘণ্টা / ১ ঘণ্টা), বড় button (Outlook VML fallback), fallback link box, নিরাপত্তা নোট; external image নেই
+
 ## 2.10.0
 - Forgot password (Resend email, ১ ঘণ্টা single-use hashed token, reset-এ সব session logout) + signup email verification; env না থাকলে feature বন্ধ, crash নয়
 - Google Sign-In (env-gated, state+PKCE, id_token server-side verify); unverified email account-এ auto-link নয় — password login-এর পর Settings থেকে link
